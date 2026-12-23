@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fine Radar — Detroit Blight Ticket Payment Prediction</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 12L17 7"></path>
+            <circle cx="12" cy="12" r="3"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Fine Radar</div>
+          <div class="brand-sub">Detroit Blight ML</div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Dashboard sections">
+        <button class="nav-item active" data-section="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Overview
+        </button>
+        <button class="nav-item" data-section="comparison">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 4 3 5-6"/></svg>
+          Model Comparison
+        </button>
+        <button class="nav-item" data-section="features">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10"/><path d="M4 12h16"/><path d="M4 18h7"/></svg>
+          Feature Insights
+        </button>
+        <button class="nav-item" data-section="predict">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+          Predict Ticket
+        </button>
+        <button class="nav-item" data-section="queue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+          Priority Queue
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light or dark mode">
+          <span class="theme-icon" id="themeIcon">🌙</span>
+          <span id="themeLabel">Dark mode</span>
+        </button>
+        <a href="/api/download/predictions" class="btn btn-primary btn-block" download>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Predictions
+        </a>
+        <div class="integrity-note">
+          Evaluated chronologically on the newest 20% holdout set (no leakage).
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <p id="pageSubtitle" class="subtitle">
+            Prioritizing Detroit blight tickets least likely to be paid on time.
+          </p>
+        </div>
+        <div class="topbar-badges">
+          <span class="pill pill-accent" id="bestModelBadge">Loading model…</span>
+          <button id="mobileThemeToggle" class="btn btn-ghost mobile-only" type="button">🌙</button>
+        </div>
+      </header>
+
+      <!-- Global Loading / Error Banner -->
+      <div id="globalNotice" class="notice hidden" role="status"></div>
+
+      <!-- SECTION: OVERVIEW -->
+      <section id="section-overview" class="section active">
+        <div class="hero-card card">
+          <div>
+            <span class="eyebrow">City Compliance Intelligence</span>
+            <h2>Identify high-risk unpaid blight tickets before they go delinquent.</h2>
+            <p>
+              Only about <strong>7%</strong> of historical Detroit blight tickets are paid on time.
+              Fine Radar uses a single leakage-free <code>scikit-learn</code> Pipeline trained on
+              older tickets (80%) and tested once on the newest 20% to rank future tickets by payment likelihood.
+            </p>
+            <div class="hero-chips">
+              <span class="chip chip-green">TimeSeriesSplit CV</span>
+              <span class="chip chip-blue">Single End-to-End Pipeline</span>
+              <span class="chip chip-slate">Target-Free Encoding</span>
+              <span class="chip chip-slate">Single Final Holdout Test</span>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn btn-primary" data-goto="predict">Score a Ticket</button>
+            <button class="btn btn-outline" data-goto="queue">Open Priority Queue</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="overviewKpis">
+          <div class="card kpi-card skeleton"></div>
+          <div class="card kpi-card skeleton"></div>
+          <div class="card kpi-card skeleton"></div>
+          <div class="card kpi-card skeleton"></div>
+          <div class="card kpi-card skeleton"></div>
+          <div class="card kpi-card skeleton"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Risk Distribution (Test Queue)</h3>
+              <span class="badge-muted">2012–2016 Tickets</span>
+            </div>
+            <div id="overviewRiskChart" class="chart-box">
+              <div class="spinner-wrap"><div class="spinner"></div></div>
+            </div>
+            <p class="chart-caption">
+              Each future ticket is grouped by its predicted chance of on-time payment.
+              <strong>High Risk</strong> (&lt;8%) tickets should be reviewed first for outreach or reminders.
+            </p>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h3>Split &amp; Evaluation Timeline</h3>
+              <span class="badge-muted">No Time-Travel Bias</span>
+            </div>
+            <div id="overviewTimeline" class="timeline-box">
+              <div class="spinner-wrap"><div class="spinner"></div></div>
+            </div>
+            <p class="chart-caption">
+              Training and cross-validation only use older tickets. The newest 20% holdout set
+              is kept locked away and scored exactly once to simulate real-world future performance.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: MODEL COMPARISON -->
+      <section id="section-comparison" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3>Model Performance Summary</h3>
+            <span class="badge-muted">Held-Out Newest 20%</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="metricsTable">
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th>CV ROC-AUC</th>
+                  <th>Holdout ROC-AUC</th>
+                  <th>Avg Precision (PR-AUC)</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1 Score</th>
+                  <th>Threshold</th>
+                </tr>
+              </thead>
+              <tbody id="metricsTableBody">
+                <tr><td colspan="8" class="empty-cell">Loading metrics…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="chart-caption" id="thresholdExplanation">
+            Accuracy is intentionally avoided as the primary metric because ~93% of tickets are unpaid.
+            ROC-AUC and Average Precision measure how reliably the model ranks paid vs unpaid tickets.
+          </p>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>ROC Curve</h3>
+              <span class="badge-muted">Primary Metric</span>
+            </div>
+            <div id="rocChart" class="chart-box"></div>
+            <p class="chart-caption">
+              Shows how well each model separates paid-on-time tickets from unpaid ones across all thresholds.
+              Curves closer to the top-left corner represent stronger ranking performance than random guessing (dashed line).
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Precision-Recall Curve</h3>
+              <span class="badge-muted">Rare Class Focus</span>
+            </div>
+            <div id="prChart" class="chart-box"></div>
+            <p class="chart-caption">
+              Because on-time payments are rare (~7%), this chart focuses on how accurate the model is
+              when it flags a ticket as likely to be paid. Higher curves well above the dashed baseline are better.
+            </p>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h3>Confusion Matrix</h3>
+              <span class="badge-muted" id="cmBadge">Best Model</span>
+            </div>
+            <div id="cmChart" class="chart-box"></div>
+            <p class="chart-caption" id="cmCaption">
+              Counts of correct and incorrect predictions at the chosen decision threshold on the newest 20% holdout set.
+            </p>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3>Calibration Plot</h3>
+              <span class="badge-muted">Probability Trust</span>
+            </div>
+            <div id="calibrationChart" class="chart-box"></div>
+            <p class="chart-caption">
+              Checks whether predicted probabilities match reality. If the model says 20% of a group will pay on time,
+              points close to the diagonal dashed line mean roughly 20% actually did.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: FEATURE INSIGHTS -->
+      <section id="section-features" class="section">
+        <div class="card">
+          <div class="card-header">
+            <h3>Top 20 Feature Importances (Permutation Importance)</h3>
+            <span class="badge-muted">Held-Out 20% · ROC-AUC Drop</span>
+          </div>
+          <div id="featureChart" class="chart-box chart-tall"></div>
+          <p class="chart-caption">
+            Each bar shows how much the gradient boosting model's ROC-AUC drops when that single feature is
+            randomly shuffled on the held-out set. Larger drops mean the city relies more heavily on that signal.
+            High-cardinality text columns use target-free frequency encoding (never payment outcomes).
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Plain-Language Feature Guide</h3>
+            <input type="search" id="featureSearch" class="input input-sm" placeholder="Filter features…" />
+          </div>
+          <div id="featureList" class="feature-grid">
+            <div class="empty-state">Loading feature explanations…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PREDICT TICKET -->
+      <section id="section-predict" class="section">
+        <div class="predict-layout">
+          <form id="predictForm" class="card predict-form">
+            <div class="card-header">
+              <h3>Enter Ticket Details</h3>
+              <div class="preset-group">
+                <button type="button" class="chip chip-btn" data-preset="default">Typical Unpaid</button>
+                <button type="button" class="chip chip-btn" data-preset="admission">Early Admission</button>
+                <button type="button" class="chip chip-btn" data-preset="highfee">High-Fee Late</button>
+              </div>
+            </div>
+
+            <div class="form-grid">
+              <label class="field span-2">
+                <span>Issuing Agency</span>
+                <select name="agency_name" id="f_agency"></select>
+              </label>
+
+              <label class="field">
+                <span>Disposition</span>
+                <select name="disposition" id="f_disposition"></select>
+              </label>
+
+              <label class="field">
+                <span>Violation Code</span>
+                <select name="violation_code" id="f_violation"></select>
+              </label>
+
+              <label class="field">
+                <span>Ticket Issued Date</span>
+                <input type="date" name="ticket_issued_date" id="f_issue_date" value="2014-06-15" required />
+              </label>
+
+              <label class="field">
+                <span>Hearing Date (optional)</span>
+                <input type="date" name="hearing_date" id="f_hearing_date" value="2014-08-15" />
+              </label>
+
+              <label class="field">
+                <span>Base Fine ($)</span>
+                <input type="number" step="0.01" min="0" name="fine_amount" id="f_fine" value="250" required />
+              </label>
+
+              <label class="field">
+                <span>Late Fee ($)</span>
+                <input type="number" step="0.01" min="0" name="late_fee" id="f_late" value="25" required />
+              </label>
+
+              <label class="field">
+                <span>Discount ($)</span>
+                <input type="number" step="0.01" min="0" name="discount_amount" id="f_discount" value="0" required />
+              </label>
+
+              <label class="field">
+                <span>Admin Fee ($)</span>
+                <input type="number" step="0.01" min="0" name="admin_fee" id="f_admin" value="20" required />
+              </label>
+
+              <label class="field">
+                <span>State Fee ($)</span>
+                <input type="number" step="0.01" min="0" name="state_fee" id="f_state_fee" value="10" required />
+              </label>
+
+              <label class="field">
+                <span>Clean-up Cost ($)</span>
+                <input type="number" step="0.01" min="0" name="clean_up_cost" id="f_cleanup" value="0" required />
+              </label>
+
+              <label class="field">
+                <span>Latitude</span>
+                <input type="number" step="0.0001" name="lat" id="f_lat" value="42.38" />
+              </label>
+
+              <label class="field">
+                <span>Longitude</span>
+                <input type="number" step="0.0001" name="lon" id="f_lon" value="-83.10" />
+              </label>
+
+              <label class="field">
+                <span>Owner State</span>
+                <select name="state" id="f_state"></select>
+              </label>
+
+              <label class="field">
+                <span>Owner Country</span>
+                <select name="country" id="f_country">
+                  <option value="USA">USA</option>
+                  <option value="Canada">Canada</option>
+                  <option value="Other">Other</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" id="predictSubmitBtn" class="btn btn-primary">
+                <span id="predictBtnSpinner" class="btn-spinner hidden"></span>
+                Predict Payment Probability
+              </button>
+              <span class="hint-text">Runs the saved scikit-learn Pipeline locally.</span>
+            </div>
+          </form>
+
+          <div class="card predict-result" id="predictResultCard">
+            <h3>Prediction Result</h3>
+            <div id="predictEmpty" class="empty-state">
+              <div class="empty-icon">🎯</div>
+              <p>Fill in a ticket on the left and click <strong>Predict Payment Probability</strong> to see its estimated chance of on-time payment.</p>
+            </div>
+            <div id="predictOutput" class="hidden">
+              <div id="predictGauge" class="gauge-box"></div>
+              <div class="result-badge-row">
+                <span id="predictRiskBadge" class="pill">—</span>
+                <span class="total-fee-pill">Total Fee: <strong id="predictTotalFee">$0.00</strong></span>
+              </div>
+              <div class="progress-track">
+                <div id="predictProgressBar" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <div class="progress-scale">
+                <span>0% (Unpaid)</span>
+                <span>Baseline ~7%</span>
+                <span>100% (Paid)</span>
+              </div>
+              <p id="predictSummary" class="result-summary"></p>
+            </div>
+            <div id="predictError" class="inline-error hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: PRIORITY QUEUE -->
+      <section id="section-queue" class="section">
+        <div class="card">
+          <div class="card-header queue-header">
+            <div>
+              <h3>Ticket Priority Queue (test.csv)</h3>
+              <p class="subtitle">Rank 1 = least likely to be paid on time (review first).</p>
+            </div>
+            <div class="queue-controls">
+              <input type="search" id="queueSearch" class="input input-sm" placeholder="Search ticket ID…" />
+              <select id="queueRisk" class="input input-sm">
+                <option value="all">All Risk Levels</option>
+                <option value="high">High Risk (&lt;8%)</option>
+                <option value="medium">Medium Risk (8–20%)</option>
+                <option value="low">Lower Risk (≥20%)</option>
+              </select>
+              <a href="/api/download/predictions" class="btn btn-primary btn-sm" download>Export CSV</a>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table sortable" id="queueTable">
+              <thead>
+                <tr>
+                  <th data-sort="priority_rank">Priority Rank <span class="sort-ind">↑</span></th>
+                  <th data-sort="ticket_id">Ticket ID <span class="sort-ind"></span></th>
+                  <th data-sort="predicted_probability_paid_on_time">Prob. Paid On Time <span class="sort-ind"></span></th>
+                  <th>Likelihood Bar</th>
+                  <th>Risk Tier</th>
+                </tr>
+              </thead>
+              <tbody id="queueTableBody">
+                <tr><td colspan="5" class="empty-cell">Loading priority queue…</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="queueMeta" class="subtitle">—</span>
+            <div class="pager">
+              <button id="prevPage" class="btn btn-outline btn-sm" type="button">Previous</button>
+              <span id="pageIndicator" class="page-ind">Page 1</span>
+              <button id="nextPage" class="btn btn-outline btn-sm" type="button">Next</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
