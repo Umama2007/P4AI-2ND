@@ -1,0 +1,162 @@
+# Fine Radar — Detroit Blight Ticket Payment Prediction
+
+An end-to-end `scikit-learn` machine learning project and interactive web dashboard that predicts whether a Detroit blight ticket will be paid on time, helping city officials prioritize tickets that are **least likely to be paid**.
+
+---
+
+## 1. The Problem
+
+The City of Detroit issues hundreds of thousands of blight violation tickets each year. Only about **7%** of historical tickets are paid on time, creating severe class imbalance. By ranking new tickets from least likely to most likely to be paid (`priority_rank = 1` reviewed first), city staff can focus outreach, payment plans, and enforcement resources where they are needed most.
+
+---
+
+## 2. Project Structure
+
+```text
+fine-radar/
+├── data/raw/              # Raw CSVs (gitignored — see download instructions below)
+├── notebooks/             # Optional EDA notebooks
+├── src/fine_radar/
+│   ├── data.py            # Loading, merging lat/lon, dropping unlabeled rows, chronological split
+│   ├── features.py        # Custom target-free feature engineering & frequency encoder
+│   ├── pipeline.py        # Single end-to-end scikit-learn Pipeline builder
+│   ├── train.py           # TimeSeriesSplit RandomizedSearchCV, single final evaluation, joblib save
+│   ├── evaluate.py        # Metrics table, ROC/PR/CM/calibration/permutation-importance charts & JSON
+│   └── predict.py         # Priority-ranked predictions for test.csv
+├── tests/                 # pytest suite (features, leakage checks, end-to-end pipeline, joblib reload)
+├── app/
+│   ├── main.py            # FastAPI backend API & static file server
+│   └── static/            # Responsive HTML/CSS/JS frontend with Plotly interactive charts
+├── outputs/               # Saved evaluation charts, JSON artifacts, metrics table, predictions.csv
+├── models/                # Saved joblib pipelines & training metadata
+├── pyproject.toml
+├── requirements.txt
+├── .gitignore
+└── README.md
+```
+
+---
+
+## 3. Data Setup
+
+Raw data files are **not committed to git** (ignored via `.gitignore`). Download the four Detroit Blight Ticket Compliance files and place them in `data/raw/`:
+
+- `data/raw/train.csv` (~160,000 labeled historical tickets, 2004–2011; rows with missing `compliance` are dropped)
+- `data/raw/test.csv` (unlabeled newer tickets, 2012–2016)
+- `data/raw/addresses.csv` (maps `ticket_id` → `address`)
+- `data/raw/latlons.csv` (maps `address` → `lat`, `lon`)
+
+**Sources:**
+- [Detroit Open Data Portal](https://data.detroitmi.gov/)
+- Public course mirror (University of Michigan *Applied Machine Learning in Python*):
+  `https://github.com/ycchen00/Applied-Machine-Learning-in-Python` (`train.csv`, `test.csv`, `addresses.csv`, `latlons.csv`)
+- Kaggle: [Detroit Blight Ticket Compliance](https://www.kaggle.com/c/detroit-blight-ticket-compliance)
+
+---
+
+## 4. Install & Run Locally
+
+No paid cloud service or hosted-only dependency is required. Run everything locally on your laptop:
+
+```bash
+# 1. Install dependencies
+pip install -r requirements.txt
+
+# 2. (Optional) Verify data loading and chronological split
+python -m fine_radar.data
+
+# 3. Train, tune with TimeSeriesSplit CV, save models, and run single final evaluation
+python -m fine_radar.train
+
+# 4. Generate priority-ranked predictions for test.csv
+python -m fine_radar.predict
+
+# 5. Launch the interactive web dashboard
+python -m app.main
+# Open http://127.0.0.1:8000 in your browser
+```
+
+To re-run evaluation charts from the saved models without retraining:
+
+```bash
+python -m fine_radar.evaluate
+```
+
+To run tests and code quality checks:
+
+```bash
+python -m pytest -v
+python -m black src app tests
+python -m ruff check src app tests
+```
+
+---
+
+## 5. Evaluation Design (Leakage-Free)
+
+To simulate real-world future deployment and avoid time-travel bias:
+
+1. **Outcome-leaking columns removed:** Columns only present in `train.csv` that reveal payment outcomes (`payment_amount`, `balance_due`, `payment_date`, `payment_status`, `collection_status`, `compliance_detail`) are explicitly dropped before modeling.
+2. **Safe location merge:** `addresses.csv` and `latlons.csv` are merged using `ticket_id` and `address` (no target information).
+3. **Unlabeled rows dropped:** Rows where `compliance` is missing (found not responsible) are removed.
+4. **Chronological 80/20 split:** Tickets are sorted by `ticket_issued_date`. The **oldest 80%** is used for model selection and hyperparameter tuning; the **newest 20%** is held out and scored **exactly once** at the very end.
+5. **Time-aware CV:** `RandomizedSearchCV` uses `sklearn.model_selection.TimeSeriesSplit(n_splits=5)` inside the oldest 80%, so each fold trains on older tickets and validates on newer ones.
+6. **Single `Pipeline`:** All imputation, custom feature engineering, target-free encoding, and scaling (linear model only) live inside a single `sklearn.pipeline.Pipeline`, ensuring imputers, encoders, and scalers fit **only** on training folds.
+7. **Imbalance-aware metrics:** Because only ~7% of tickets are paid on time, **ROC-AUC** is the primary metric, paired with **Average Precision (PR-AUC)**, **Precision**, **Recall**, and **F1** at an F1-optimal threshold.
+
+---
+
+## 6. Pipeline & Models
+
+A single `Pipeline` (`features` → `preprocess` → `model`):
+
+1. **`BlightFeatureEngineer` (custom stateless transformer):**
+   - `days_to_hearing` & `has_hearing_date` (handles missing hearing dates)
+   - `issue_year`, `issue_month`, `issue_dayofweek`
+   - `fine_amount`, `late_fee`, `discount_amount`, `admin_fee`, `state_fee`, `clean_up_cost`, `judgment_amount`, and computed `total_fee`
+   - Geographic coordinates `lat` and `lon`
+   - Grouped low-cardinality categoricals (`grafitti_status`, `country_group`, `state_group`)
+2. **`ColumnTransformer`:**
+   - Numeric: median imputation (`StandardScaler` for `LogisticRegression` only)
+   - Low-cardinality categoricals: constant `"missing"` imputation + `OneHotEncoder(handle_unknown="ignore")`
+   - High-cardinality categoricals (`agency_name`, `violation_code`, `disposition`, `inspector_name`): constant `"missing"` imputation + target-free `FrequencyEncoder` (`StandardScaler` for `LogisticRegression` only)
+3. **Models compared (with `random_state=42`):**
+   - `LogisticRegression(class_weight="balanced")` — simple baseline
+   - `HistGradientBoostingClassifier` — stronger non-linear model
+
+---
+
+## 7. Interactive Web UI (Why FastAPI + Static Dashboard?)
+
+We chose **FastAPI** serving a lightweight, responsive HTML/CSS/JS frontend with **Plotly.js** instead of Streamlit because:
+- It gives complete control over modern dashboard layout, light/dark mode theming, rounded cards, smooth hover states, and clean error handling (never exposing raw stack traces).
+- Every interactive chart dynamically adapts to light/dark mode with rich hover tooltips.
+- The API (`/api/predict`, `/api/queue`, `/api/overview`, `/api/download/predictions`) cleanly separates serving logic from UI rendering.
+
+### Dashboard Sections
+- **Overview:** Headline KPI cards (ROC-AUC, PR-AUC, F1, holdout size, paid rate, high-risk queue count), test-set risk distribution chart, and chronological split timeline.
+- **Model Comparison:** Metrics table comparing both models, interactive ROC curve, Precision-Recall curve, Confusion Matrix heatmap with threshold rationale, and Calibration plot — each with plain-English explanations.
+- **Feature Insights:** Interactive Top 20 **permutation importance** chart (computed on the held-out set, not impurity importance) and searchable plain-language feature guide.
+- **Predict Ticket:** Form with realistic presets, loading spinner, animated probability gauge & progress bar, total fee calculation, and risk tier badge.
+- **Priority Queue:** Sortable, searchable, risk-filterable table of `test.csv` predictions with Rank 1 (least likely to be paid) at the top, pagination, and one-click CSV download.
+
+---
+
+## 8. Results Summary
+
+Run `python -m fine_radar.train` after placing the raw Detroit CSVs in `data/raw/` to populate `outputs/metrics_table.csv` and all interactive charts.
+
+| Model | CV ROC-AUC | Holdout ROC-AUC | Avg Precision | Precision | Recall | F1 | Threshold |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| Logistic Regression (balanced) | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* |
+| HistGradientBoosting | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* |
+
+---
+
+## 9. Limitations
+
+- **Historical enforcement bias:** Predictions reflect past enforcement patterns, fee schedules, and court dispositions from 2004–2011; policy changes or economic shifts can alter compliance behavior.
+- **Time gap:** There is a temporal shift between labeled training tickets (2004–2011) and unlabeled test tickets (2012–2016), including Detroit's 2013–2014 municipal bankruptcy period.
+- **Missing records:** Some tickets lack hearing dates or geocoded coordinates, relying on median/constant imputation and missing-date indicators.
+- **Class imbalance:** Because ~93% of tickets are unpaid, absolute probabilities remain low for most tickets; the model is best used for **relative prioritization** rather than automated enforcement decisions without human review.
+- **Fairness & equity:** Geographic coordinates and violation histories can correlate with neighborhood income. Predictions should guide supportive outreach (e.g., payment plans, reminders) rather than punitive targeting.
