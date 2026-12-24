@@ -259,19 +259,29 @@ class BlightFeatureEngineer(BaseEstimator, TransformerMixin):
         out["grafitti_status"] = grafitti.fillna("missing").astype(str)
 
         country = (
-            _safe_series(X, "country", np.nan).astype("string").str.strip().str.upper()
+            _safe_series(X, "country", np.nan)
+            .astype("string")
+            .fillna("")
+            .str.strip()
+            .str.upper()
+            .astype(str)
         )
         out["country_group"] = np.where(
-            country.isna() | (country == ""),
+            country == "",
             "missing",
             np.where(country == "USA", "USA", "NON_USA"),
         )
 
         state = (
-            _safe_series(X, "state", np.nan).astype("string").str.strip().str.upper()
+            _safe_series(X, "state", np.nan)
+            .astype("string")
+            .fillna("")
+            .str.strip()
+            .str.upper()
+            .astype(str)
         )
         out["state_group"] = np.where(
-            state.isna() | (state == ""),
+            state == "",
             "missing",
             np.where(state == "MI", "MI", "OUT_OF_STATE"),
         )
