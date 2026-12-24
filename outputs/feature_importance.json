@@ -2,140 +2,140 @@
   {
     "feature": "late_fee",
     "label": "Late fee ($)",
-    "description": "Additional penalty fee assessed when payment is overdue.",
+    "description": "Late fee recorded on the ticket (10% of fine_amount for most rows). Present in both train.csv and test.csv for post-hearing scoring, though it would not be known at Day-0 ticket issuance.",
     "importance_mean": 0.065917,
     "importance_std": 0.00336
   },
   {
     "feature": "fine_amount",
     "label": "Base fine amount ($)",
-    "description": "The original base fine charged for the blight violation.",
+    "description": "Base ordinance fine recorded on the ticket.",
     "importance_mean": 0.047805,
     "importance_std": 0.003009
   },
   {
     "feature": "disposition",
     "label": "Hearing disposition (frequency)",
-    "description": "How common the hearing outcome category is (e.g., Responsible by Default vs Responsible by Admission). Encoded by frequency without using the target.",
+    "description": "Training-fold frequency of the recorded hearing disposition. Encoded without using the target.",
     "importance_mean": 0.027922,
     "importance_std": 0.003216
   },
   {
     "feature": "violation_code",
     "label": "Violation code (frequency)",
-    "description": "How frequently this specific blight ordinance code is cited. Encoded by frequency without looking at payment history.",
+    "description": "Training-fold frequency of the violation ordinance code. Encoded without using the target.",
     "importance_mean": 0.013468,
     "importance_std": 0.001526
   },
   {
     "feature": "lat",
     "label": "Latitude (property location)",
-    "description": "North-south geographic coordinate of the cited property in Detroit.",
+    "description": "Latitude coordinate of the cited property (joined via addresses.csv and latlons.csv).",
     "importance_mean": 0.009165,
     "importance_std": 0.001835
   },
   {
     "feature": "lon",
     "label": "Longitude (property location)",
-    "description": "East-west geographic coordinate of the cited property in Detroit.",
+    "description": "Longitude coordinate of the cited property (joined via addresses.csv and latlons.csv).",
     "importance_mean": 0.008734,
     "importance_std": 0.001508
   },
   {
     "feature": "issue_month",
     "label": "Month ticket was issued",
-    "description": "Month of the year the ticket was issued, capturing seasonal blight patterns.",
+    "description": "Calendar month (1-12) extracted from ticket_issued_date.",
     "importance_mean": 0.004408,
     "importance_std": 0.001033
   },
   {
     "feature": "days_to_hearing",
     "label": "Days between issue & hearing date",
-    "description": "Number of days from when the ticket was issued to the scheduled hearing. Longer windows or missing dates often signal different enforcement timelines.",
+    "description": "Calendar days between ticket_issued_date and hearing_date. Note: on the holdout set, this feature's permutation-importance error bar crosses zero (0.0037 +/- 0.0046), so it is not a reliable standalone signal.",
     "importance_mean": 0.003703,
     "importance_std": 0.004592
   },
   {
     "feature": "inspector_name",
     "label": "Issuing inspector (frequency)",
-    "description": "How frequently the issuing inspector appears in training records.",
+    "description": "Training-fold frequency of the issuing inspector name. Encoded without using the target.",
     "importance_mean": 0.002957,
     "importance_std": 0.003116
   },
   {
     "feature": "agency_name",
     "label": "Issuing city agency (frequency)",
-    "description": "How common the issuing city department is (e.g., Buildings & Safety vs DPW). Uses frequency only \u2014 never uses payment outcomes.",
+    "description": "Training-fold frequency of the issuing city agency. Encoded without using the target.",
     "importance_mean": 0.001989,
     "importance_std": 0.000618
   },
   {
     "feature": "has_hearing_date",
     "label": "Whether a hearing date was scheduled",
-    "description": "Indicates whether a hearing date was recorded on the ticket.",
+    "description": "Binary indicator for whether a hearing_date value is recorded on the ticket.",
     "importance_mean": 0.001813,
     "importance_std": 0.000134
   },
   {
     "feature": "state_group",
     "label": "Owner mailing state (MI vs out-of-state)",
-    "description": "Whether the property owner's mailing address is in Michigan, out-of-state, or missing.",
+    "description": "Grouped owner mailing state (MI, OUT_OF_STATE, or missing).",
     "importance_mean": 0.000651,
     "importance_std": 0.000232
   },
   {
     "feature": "discount_amount",
     "label": "Discount amount ($)",
-    "description": "Discount offered for prompt or early payment.",
+    "description": "Discount amount recorded on the ticket.",
     "importance_mean": 0.00022,
     "importance_std": 4e-05
   },
   {
     "feature": "country_group",
     "label": "Owner mailing country",
-    "description": "Whether the owner's mailing address is in the US or abroad.",
+    "description": "Grouped owner mailing country (USA, NON_USA, or missing; 99.97% USA in holdout).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "judgment_amount",
     "label": "Total judgment amount ($)",
-    "description": "Total court-ordered judgment amount due on the ticket.",
+    "description": "Total judgment amount recorded on the ticket (collinear with fine and fee components).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "admin_fee",
     "label": "Administrative fee ($)",
-    "description": "Standard city administrative processing fee.",
+    "description": "Administrative fee recorded on the ticket (constant $20 in train.csv and test.csv).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "state_fee",
     "label": "State fee ($)",
-    "description": "State-mandated surcharge attached to the violation.",
+    "description": "State surcharge recorded on the ticket (constant $10 in train.csv and test.csv).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "clean_up_cost",
     "label": "Clean-up cost ($)",
-    "description": "City clean-up charge added for certain property violations.",
+    "description": "Clean-up charge recorded on the ticket (constant $0 in train.csv; non-zero on a small subset of test.csv rows).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "issue_year",
     "label": "Year ticket was issued",
-    "description": "Year the ticket was issued; reflects broader economic and enforcement trends.",
+    "description": "Calendar year extracted from ticket_issued_date. Shows zero holdout permutation importance because tree splits on past years do not extrapolate to newer years.",
     "importance_mean": 0.0,
     "importance_std": 0.0
   },
   {
     "feature": "grafitti_status",
     "label": "Graffiti tag status",
-    "description": "Whether the ticket involved graffiti tagging.",
+    "description": "Indicator for graffiti status (missing for all rows in train.csv).",
     "importance_mean": 0.0,
     "importance_std": 0.0
   }

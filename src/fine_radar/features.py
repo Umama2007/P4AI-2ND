@@ -86,52 +86,69 @@ FEATURE_DISPLAY_NAMES: dict[str, str] = {
 # Plain-English descriptions for non-technical city officials.
 FEATURE_DESCRIPTIONS: dict[str, str] = {
     "days_to_hearing": (
-        "Number of days from when the ticket was issued to the scheduled hearing. "
-        "Longer windows or missing dates often signal different enforcement timelines."
+        "Calendar days between ticket_issued_date and hearing_date. "
+        "Note: on the holdout set, this feature's permutation-importance error bar "
+        "crosses zero (0.0037 +/- 0.0046), so it is not a reliable standalone signal."
     ),
     "has_hearing_date": (
-        "Indicates whether a hearing date was recorded on the ticket."
+        "Binary indicator for whether a hearing_date value is recorded on the ticket."
     ),
     "issue_year": (
-        "Year the ticket was issued; reflects broader economic and enforcement trends."
+        "Calendar year extracted from ticket_issued_date. Shows zero holdout permutation "
+        "importance because tree splits on past years do not extrapolate to newer years."
     ),
     "issue_month": (
-        "Month of the year the ticket was issued, capturing seasonal blight patterns."
+        "Calendar month (1-12) extracted from ticket_issued_date."
     ),
     "issue_dayofweek": (
-        "Day of the week the ticket was issued (0 = Monday, 6 = Sunday)."
+        "Day of the week (0 = Monday, 6 = Sunday) extracted from ticket_issued_date."
     ),
-    "fine_amount": "The original base fine charged for the blight violation.",
-    "late_fee": "Additional penalty fee assessed when payment is overdue.",
-    "discount_amount": "Discount offered for prompt or early payment.",
+    "fine_amount": "Base ordinance fine recorded on the ticket.",
+    "late_fee": (
+        "Late fee recorded on the ticket (10% of fine_amount for most rows). "
+        "Present in both train.csv and test.csv for post-hearing scoring, though "
+        "it would not be known at Day-0 ticket issuance."
+    ),
+    "discount_amount": "Discount amount recorded on the ticket.",
     "total_fee": (
-        "Combined ticket cost: fine + late fee + admin/state/clean-up fees minus discount."
+        "Calculated sum of fine, late fee, admin fee, state fee, and clean-up cost "
+        "minus discount."
     ),
-    "admin_fee": "Standard city administrative processing fee.",
-    "state_fee": "State-mandated surcharge attached to the violation.",
-    "clean_up_cost": "City clean-up charge added for certain property violations.",
-    "judgment_amount": "Total court-ordered judgment amount due on the ticket.",
-    "lat": "North-south geographic coordinate of the cited property in Detroit.",
-    "lon": "East-west geographic coordinate of the cited property in Detroit.",
+    "admin_fee": (
+        "Administrative fee recorded on the ticket (constant $20 in train.csv and test.csv)."
+    ),
+    "state_fee": (
+        "State surcharge recorded on the ticket (constant $10 in train.csv and test.csv)."
+    ),
+    "clean_up_cost": (
+        "Clean-up charge recorded on the ticket (constant $0 in train.csv; "
+        "non-zero on a small subset of test.csv rows)."
+    ),
+    "judgment_amount": (
+        "Total judgment amount recorded on the ticket (collinear with fine and fee components)."
+    ),
+    "lat": "Latitude coordinate of the cited property (joined via addresses.csv and latlons.csv).",
+    "lon": "Longitude coordinate of the cited property (joined via addresses.csv and latlons.csv).",
     "agency_name": (
-        "How common the issuing city department is (e.g., Buildings & Safety vs DPW). "
-        "Uses frequency only — never uses payment outcomes."
+        "Training-fold frequency of the issuing city agency. Encoded without using the target."
     ),
     "violation_code": (
-        "How frequently this specific blight ordinance code is cited. "
-        "Encoded by frequency without looking at payment history."
+        "Training-fold frequency of the violation ordinance code. Encoded without using the target."
     ),
     "disposition": (
-        "How common the hearing outcome category is (e.g., Responsible by Default vs "
-        "Responsible by Admission). Encoded by frequency without using the target."
+        "Training-fold frequency of the recorded hearing disposition. Encoded without using the target."
     ),
     "inspector_name": (
-        "How frequently the issuing inspector appears in training records."
+        "Training-fold frequency of the issuing inspector name. Encoded without using the target."
     ),
-    "grafitti_status": "Whether the ticket involved graffiti tagging.",
-    "country_group": "Whether the owner's mailing address is in the US or abroad.",
+    "grafitti_status": (
+        "Indicator for graffiti status (missing for all rows in train.csv)."
+    ),
+    "country_group": (
+        "Grouped owner mailing country (USA, NON_USA, or missing; 99.97% USA in holdout)."
+    ),
     "state_group": (
-        "Whether the property owner's mailing address is in Michigan, out-of-state, or missing."
+        "Grouped owner mailing state (MI, OUT_OF_STATE, or missing)."
     ),
 }
 

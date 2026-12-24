@@ -1,21 +1,21 @@
 feature,label,description,importance_mean,importance_std
-late_fee,Late fee ($),Additional penalty fee assessed when payment is overdue.,0.065917,0.00336
-fine_amount,Base fine amount ($),The original base fine charged for the blight violation.,0.047805,0.003009
-disposition,Hearing disposition (frequency),"How common the hearing outcome category is (e.g., Responsible by Default vs Responsible by Admission). Encoded by frequency without using the target.",0.027922,0.003216
-violation_code,Violation code (frequency),How frequently this specific blight ordinance code is cited. Encoded by frequency without looking at payment history.,0.013468,0.001526
-lat,Latitude (property location),North-south geographic coordinate of the cited property in Detroit.,0.009165,0.001835
-lon,Longitude (property location),East-west geographic coordinate of the cited property in Detroit.,0.008734,0.001508
-issue_month,Month ticket was issued,"Month of the year the ticket was issued, capturing seasonal blight patterns.",0.004408,0.001033
-days_to_hearing,Days between issue & hearing date,Number of days from when the ticket was issued to the scheduled hearing. Longer windows or missing dates often signal different enforcement timelines.,0.003703,0.004592
-inspector_name,Issuing inspector (frequency),How frequently the issuing inspector appears in training records.,0.002957,0.003116
-agency_name,Issuing city agency (frequency),"How common the issuing city department is (e.g., Buildings & Safety vs DPW). Uses frequency only — never uses payment outcomes.",0.001989,0.000618
-has_hearing_date,Whether a hearing date was scheduled,Indicates whether a hearing date was recorded on the ticket.,0.001813,0.000134
-state_group,Owner mailing state (MI vs out-of-state),"Whether the property owner's mailing address is in Michigan, out-of-state, or missing.",0.000651,0.000232
-discount_amount,Discount amount ($),Discount offered for prompt or early payment.,0.00022,4e-05
-country_group,Owner mailing country,Whether the owner's mailing address is in the US or abroad.,0.0,0.0
-judgment_amount,Total judgment amount ($),Total court-ordered judgment amount due on the ticket.,0.0,0.0
-admin_fee,Administrative fee ($),Standard city administrative processing fee.,0.0,0.0
-state_fee,State fee ($),State-mandated surcharge attached to the violation.,0.0,0.0
-clean_up_cost,Clean-up cost ($),City clean-up charge added for certain property violations.,0.0,0.0
-issue_year,Year ticket was issued,Year the ticket was issued; reflects broader economic and enforcement trends.,0.0,0.0
-grafitti_status,Graffiti tag status,Whether the ticket involved graffiti tagging.,0.0,0.0
+late_fee,Late fee ($),"Late fee recorded on the ticket (10% of fine_amount for most rows). Present in both train.csv and test.csv for post-hearing scoring, though it would not be known at Day-0 ticket issuance.",0.065917,0.00336
+fine_amount,Base fine amount ($),Base ordinance fine recorded on the ticket.,0.047805,0.003009
+disposition,Hearing disposition (frequency),Training-fold frequency of the recorded hearing disposition. Encoded without using the target.,0.027922,0.003216
+violation_code,Violation code (frequency),Training-fold frequency of the violation ordinance code. Encoded without using the target.,0.013468,0.001526
+lat,Latitude (property location),Latitude coordinate of the cited property (joined via addresses.csv and latlons.csv).,0.009165,0.001835
+lon,Longitude (property location),Longitude coordinate of the cited property (joined via addresses.csv and latlons.csv).,0.008734,0.001508
+issue_month,Month ticket was issued,Calendar month (1-12) extracted from ticket_issued_date.,0.004408,0.001033
+days_to_hearing,Days between issue & hearing date,"Calendar days between ticket_issued_date and hearing_date. Note: on the holdout set, this feature's permutation-importance error bar crosses zero (0.0037 +/- 0.0046), so it is not a reliable standalone signal.",0.003703,0.004592
+inspector_name,Issuing inspector (frequency),Training-fold frequency of the issuing inspector name. Encoded without using the target.,0.002957,0.003116
+agency_name,Issuing city agency (frequency),Training-fold frequency of the issuing city agency. Encoded without using the target.,0.001989,0.000618
+has_hearing_date,Whether a hearing date was scheduled,Binary indicator for whether a hearing_date value is recorded on the ticket.,0.001813,0.000134
+state_group,Owner mailing state (MI vs out-of-state),"Grouped owner mailing state (MI, OUT_OF_STATE, or missing).",0.000651,0.000232
+discount_amount,Discount amount ($),Discount amount recorded on the ticket.,0.00022,4e-05
+country_group,Owner mailing country,"Grouped owner mailing country (USA, NON_USA, or missing; 99.97% USA in holdout).",0.0,0.0
+judgment_amount,Total judgment amount ($),Total judgment amount recorded on the ticket (collinear with fine and fee components).,0.0,0.0
+admin_fee,Administrative fee ($),Administrative fee recorded on the ticket (constant $20 in train.csv and test.csv).,0.0,0.0
+state_fee,State fee ($),State surcharge recorded on the ticket (constant $10 in train.csv and test.csv).,0.0,0.0
+clean_up_cost,Clean-up cost ($),Clean-up charge recorded on the ticket (constant $0 in train.csv; non-zero on a small subset of test.csv rows).,0.0,0.0
+issue_year,Year ticket was issued,Calendar year extracted from ticket_issued_date. Shows zero holdout permutation importance because tree splits on past years do not extrapolate to newer years.,0.0,0.0
+grafitti_status,Graffiti tag status,Indicator for graffiti status (missing for all rows in train.csv).,0.0,0.0
