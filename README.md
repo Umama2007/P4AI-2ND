@@ -160,3 +160,4 @@ Run `python -m fine_radar.train` after placing the raw Detroit CSVs in `data/raw
 - **Missing records:** Some tickets lack hearing dates or geocoded coordinates, relying on median/constant imputation and missing-date indicators.
 - **Class imbalance:** Because ~93% of tickets are unpaid, absolute probabilities remain low for most tickets; the model is best used for **relative prioritization** rather than automated enforcement decisions without human review.
 - **Fairness & equity:** Geographic coordinates and violation histories can correlate with neighborhood income. Predictions should guide supportive outreach (e.g., payment plans, reminders) rather than punitive targeting.
+

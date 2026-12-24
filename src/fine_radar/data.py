@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Tuple
 
@@ -23,7 +24,18 @@ LEAKAGE_COLUMNS: tuple[str, ...] = (
 TARGET_COLUMN = "compliance"
 DATE_COLUMN = "ticket_issued_date"
 ID_COLUMN = "ticket_id"
-DEFAULT_RAW_DIR = Path("data/raw")
+_EXTERNAL_RAW_DIR = Path(r"D:\fine_radar_data\raw")
+DEFAULT_RAW_DIR = Path(
+    os.environ.get(
+        "FINE_RADAR_DATA_DIR",
+        (
+            "data/raw"
+            if (Path("data/raw") / "train.csv").exists()
+            or not _EXTERNAL_RAW_DIR.exists()
+            else str(_EXTERNAL_RAW_DIR)
+        ),
+    )
+)
 TEST_FRACTION = 0.20
 
 
@@ -240,3 +252,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

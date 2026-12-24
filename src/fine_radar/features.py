@@ -334,3 +334,4 @@ class FrequencyEncoder(BaseEstimator, TransformerMixin):
         return np.asarray(
             [f"freq_{i}" for i in range(self.n_features_in_)], dtype=object
         )
+

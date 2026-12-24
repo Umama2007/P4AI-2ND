@@ -266,3 +266,4 @@ print("RELOAD_MATCH_OK")
         env={**__import__("os").environ, "PYTHONPATH": "src"},
     )
     assert "RELOAD_MATCH_OK" in proc.stdout
+
