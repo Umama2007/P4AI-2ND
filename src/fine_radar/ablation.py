@@ -14,11 +14,16 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
-from sklearn.metrics import average_precision_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import TimeSeriesSplit, cross_val_score
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
@@ -64,8 +69,14 @@ def build_issuance_pipeline(random_state: int = RANDOM_STATE) -> Pipeline:
                 "low_cat",
                 Pipeline(
                     [
-                        ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
-                        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+                        (
+                            "imputer",
+                            SimpleImputer(strategy="constant", fill_value="missing"),
+                        ),
+                        (
+                            "onehot",
+                            OneHotEncoder(handle_unknown="ignore", sparse_output=False),
+                        ),
                     ]
                 ),
                 ISSUANCE_LOW_CAT_FEATURES,
@@ -74,7 +85,10 @@ def build_issuance_pipeline(random_state: int = RANDOM_STATE) -> Pipeline:
                 "high_cat",
                 Pipeline(
                     [
-                        ("imputer", SimpleImputer(strategy="constant", fill_value="missing")),
+                        (
+                            "imputer",
+                            SimpleImputer(strategy="constant", fill_value="missing"),
+                        ),
                         ("freq", FrequencyEncoder()),
                     ]
                 ),
@@ -168,7 +182,9 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     res = run_ablation()
     print("\n=== Issuance-Time Ablation (no late_fee / disposition / constants) ===")
-    print(f"CV ROC-AUC:      {res['cv_roc_auc_mean']:.4f} +/- {res['cv_roc_auc_std']:.4f}")
+    print(
+        f"CV ROC-AUC:      {res['cv_roc_auc_mean']:.4f} +/- {res['cv_roc_auc_std']:.4f}"
+    )
     print(f"Holdout ROC-AUC: {res['holdout_roc_auc']:.4f}")
     print(f"Holdout AP:      {res['holdout_average_precision']:.4f}")
     print(f"CV Threshold:    {res['cv_threshold']:.4f}")
@@ -181,4 +197,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

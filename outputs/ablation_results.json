@@ -1,0 +1,22 @@
+{
+  "model": "HistGradientBoosting (issuance-time ablation)",
+  "dropped_features": [
+    "late_fee",
+    "disposition",
+    "judgment_amount",
+    "total_fee",
+    "admin_fee",
+    "state_fee",
+    "clean_up_cost",
+    "grafitti_status",
+    "country_group"
+  ],
+  "cv_roc_auc_mean": 0.65837,
+  "cv_roc_auc_std": 0.05161,
+  "cv_threshold": 0.6229,
+  "holdout_roc_auc": 0.66065,
+  "holdout_average_precision": 0.13836,
+  "holdout_precision": 0.88636,
+  "holdout_recall": 0.01879,
+  "holdout_f1": 0.03679
+}
