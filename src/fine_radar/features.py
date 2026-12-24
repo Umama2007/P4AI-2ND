@@ -97,9 +97,7 @@ FEATURE_DESCRIPTIONS: dict[str, str] = {
         "Calendar year extracted from ticket_issued_date. Shows zero holdout permutation "
         "importance because tree splits on past years do not extrapolate to newer years."
     ),
-    "issue_month": (
-        "Calendar month (1-12) extracted from ticket_issued_date."
-    ),
+    "issue_month": ("Calendar month (1-12) extracted from ticket_issued_date."),
     "issue_dayofweek": (
         "Day of the week (0 = Monday, 6 = Sunday) extracted from ticket_issued_date."
     ),
@@ -147,9 +145,7 @@ FEATURE_DESCRIPTIONS: dict[str, str] = {
     "country_group": (
         "Grouped owner mailing country (USA, NON_USA, or missing; 99.97% USA in holdout)."
     ),
-    "state_group": (
-        "Grouped owner mailing state (MI, OUT_OF_STATE, or missing)."
-    ),
+    "state_group": ("Grouped owner mailing state (MI, OUT_OF_STATE, or missing)."),
 }
 
 
