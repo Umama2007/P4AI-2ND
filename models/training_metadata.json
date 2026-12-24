@@ -1,0 +1,117 @@
+{
+  "best_model_key": "hgb",
+  "best_model": "HistGradientBoosting",
+  "random_state": 42,
+  "n_splits": 5,
+  "total_labeled_rows": 159880,
+  "train_rows": 127904,
+  "holdout_rows": 31976,
+  "train_positive_rate": 0.07444,
+  "holdout_positive_rate": 0.06492,
+  "train_date_min": "1988-05-06 20:00:00",
+  "train_date_max": "2009-09-04 14:20:00",
+  "holdout_date_min": "2009-09-04 14:20:00",
+  "holdout_date_max": "2011-12-30 14:20:00",
+  "cv_summary": {
+    "logistic": {
+      "cv_roc_auc_mean": 0.77135,
+      "cv_roc_auc_std": 0.04083,
+      "best_params": {
+        "model__C": 5.0
+      },
+      "train_seconds": 52.19
+    },
+    "hgb": {
+      "cv_roc_auc_mean": 0.79301,
+      "cv_roc_auc_std": 0.03848,
+      "best_params": {
+        "model__min_samples_leaf": 20,
+        "model__max_leaf_nodes": 15,
+        "model__max_iter": 180,
+        "model__learning_rate": 0.1,
+        "model__l2_regularization": 0.1,
+        "model__class_weight": null
+      },
+      "train_seconds": 138.23
+    }
+  },
+  "ui_reference": {
+    "agencies": [
+      "Buildings, Safety Engineering & Env Department",
+      "Department of Public Works",
+      "Health Department",
+      "Detroit Police Department",
+      "Neighborhood City Halls"
+    ],
+    "dispositions": [
+      "Responsible by Default",
+      "Responsible by Admission",
+      "Responsible by Determination",
+      "Responsible (Fine Waived) by Deter"
+    ],
+    "violation_codes": [
+      "9-1-36(a)",
+      "9-1-81(a)",
+      "22-2-88",
+      "9-1-104",
+      "22-2-45",
+      "9-1-105",
+      "22-2-22",
+      "9-1-103(C)",
+      "9-1-110(a)",
+      "9-1-43(a) - (Dwellin",
+      "22-2-43",
+      "19450901",
+      "22-2-17",
+      "22-2-83(a)(b)(c)",
+      "61-81.0100/32.0066",
+      "22-2-83",
+      "9-1-43(a) - (Structu",
+      "9-1-206",
+      "9-1-209",
+      "22-2-21(b)",
+      "9-1-101",
+      "22-2-61",
+      "9-1-107",
+      "9-1-201(a)",
+      "61-5-21",
+      "9-1-111",
+      "61-63.0100",
+      "9-1-205",
+      "9-1-201(b)",
+      "22-2-56",
+      "22-2-41",
+      "9-1-43(a) - (Stories",
+      "61-8-27",
+      "20130901",
+      "22-2-38",
+      "9-1-311",
+      "61-63.0600",
+      "9-1-355",
+      "22-2-44",
+      "9-1-212"
+    ],
+    "states": [
+      "MI",
+      "OH",
+      "IL",
+      "NY",
+      "CA",
+      "FL",
+      "TX",
+      "OTHER"
+    ],
+    "defaults": {
+      "fine_amount": 250.0,
+      "late_fee": 25.0,
+      "discount_amount": 0.0,
+      "admin_fee": 20.0,
+      "state_fee": 10.0,
+      "clean_up_cost": 0.0,
+      "judgment_amount": 305.0,
+      "lat": 42.3919,
+      "lon": -83.1262
+    }
+  },
+  "total_seconds": 219.47
+}

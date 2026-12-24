@@ -1,0 +1,48 @@
+{
+  "best_model_key": "hgb",
+  "best_model": "HistGradientBoosting",
+  "holdout_size": 31976,
+  "holdout_positive_rate": 0.06492,
+  "holdout_paid_count": 2076,
+  "holdout_unpaid_count": 29900,
+  "models": [
+    {
+      "model_key": "hgb",
+      "model": "HistGradientBoosting",
+      "roc_auc": 0.78196,
+      "average_precision": 0.45256,
+      "precision": 0.62112,
+      "recall": 0.33719,
+      "f1": 0.43709,
+      "threshold": 0.2398,
+      "cv_roc_auc_mean": 0.79301,
+      "cv_roc_auc_std": 0.03848,
+      "best_params": {
+        "model__min_samples_leaf": 20,
+        "model__max_leaf_nodes": 15,
+        "model__max_iter": 180,
+        "model__learning_rate": 0.1,
+        "model__l2_regularization": 0.1,
+        "model__class_weight": null
+      },
+      "is_best": true
+    },
+    {
+      "model_key": "logistic",
+      "model": "Logistic Regression (balanced)",
+      "roc_auc": 0.75767,
+      "average_precision": 0.26345,
+      "precision": 0.34613,
+      "recall": 0.4475,
+      "f1": 0.39034,
+      "threshold": 0.6063,
+      "cv_roc_auc_mean": 0.77135,
+      "cv_roc_auc_std": 0.04083,
+      "best_params": {
+        "model__C": 5.0
+      },
+      "is_best": false
+    }
+  ],
+  "threshold_explanation": "Because only 6.5% of held-out tickets are paid on time, a default 0.50 cutoff would miss most paid tickets. We selected a threshold of 0.240, which maximizes the F1 balance between precision (0.621) and recall (0.337) for the winning HistGradientBoosting model."
+}

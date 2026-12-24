@@ -1,0 +1,20 @@
+{
+  "model_key": "hgb",
+  "model": "HistGradientBoosting",
+  "threshold": 0.2398,
+  "matrix": [
+    [
+      29473,
+      427
+    ],
+    [
+      1376,
+      700
+    ]
+  ],
+  "tn": 29473,
+  "fp": 427,
+  "fn": 1376,
+  "tp": 700,
+  "explanation": "Because only 6.5% of held-out tickets are paid on time, a default 0.50 cutoff would miss most paid tickets. We selected a threshold of 0.240, which maximizes the F1 balance between precision (0.621) and recall (0.337) for the winning HistGradientBoosting model."
+}
