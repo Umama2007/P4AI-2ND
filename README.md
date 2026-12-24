@@ -144,12 +144,14 @@ We chose **FastAPI** serving a lightweight, responsive HTML/CSS/JS frontend with
 
 ## 8. Results Summary
 
-Run `python -m fine_radar.train` after placing the raw Detroit CSVs in `data/raw/` to populate `outputs/metrics_table.csv` and all interactive charts.
+Evaluated chronologically on the held-out newest 20% of `train.csv` (`31,976` tickets, `6.49%` paid on time), scored exactly once after `TimeSeriesSplit(n_splits=5)` `RandomizedSearchCV` on the oldest 80% (`127,904` tickets).
 
 | Model | CV ROC-AUC | Holdout ROC-AUC | Avg Precision | Precision | Recall | F1 | Threshold |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Logistic Regression (balanced) | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* |
-| HistGradientBoosting | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* | *run train.py* |
+| **HistGradientBoosting** *(Winner)* | **0.7930 ± 0.0385** | **0.7820** | **0.4526** | **0.6211** | 0.3372 | **0.4371** | 0.240 |
+| Logistic Regression (balanced) | 0.7714 ± 0.0408 | 0.7577 | 0.2635 | 0.3461 | **0.4475** | 0.3903 | 0.606 |
+
+`outputs/predictions.csv` contains **61,001** priority-ranked predictions for `test.csv` (probability range `0.0021` to `0.9962`, mean `0.1342`, `priority_rank = 1` least likely to be paid).
 
 ---
 

@@ -246,7 +246,7 @@ import numpy as np
 import pandas as pd
 from fine_radar.data import load_and_prepare_data
 
-_, test_df = load_and_prepare_data("data/raw")
+_, test_df = load_and_prepare_data()
 sample = test_df.head(10).copy()
 
 pipe = joblib.load("models/best_pipeline.joblib")
