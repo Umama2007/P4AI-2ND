@@ -102,7 +102,7 @@ To simulate real-world future deployment and avoid time-travel bias:
 4. **Chronological 80/20 split:** Tickets are sorted by `ticket_issued_date`. The **oldest 80%** is used for model selection and hyperparameter tuning; the **newest 20%** is held out and scored **exactly once** at the very end.
 5. **Time-aware CV:** `RandomizedSearchCV` uses `sklearn.model_selection.TimeSeriesSplit(n_splits=5)` inside the oldest 80%, so each fold trains on older tickets and validates on newer ones.
 6. **Single `Pipeline`:** All imputation, custom feature engineering, target-free encoding, and scaling (linear model only) live inside a single `sklearn.pipeline.Pipeline`, ensuring imputers, encoders, and scalers fit **only** on training folds.
-7. **Imbalance-aware metrics:** Because only ~7% of tickets are paid on time, **ROC-AUC** is the primary metric, paired with **Average Precision (PR-AUC)**, **Precision**, **Recall**, and **F1** at an F1-optimal threshold.
+7. **Imbalance-aware metrics:** Because only ~7% of tickets are paid on time, **ROC-AUC** is the primary metric, paired with **Average Precision (PR-AUC)**, **Precision**, **Recall**, and **F1** at a fixed decision threshold chosen from 5-fold `TimeSeriesSplit` out-of-fold predictions on the oldest 80% and applied unchanged to the newest 20%.
 
 ---
 
@@ -144,12 +144,17 @@ We chose **FastAPI** serving a lightweight, responsive HTML/CSS/JS frontend with
 
 ## 8. Results Summary
 
-Evaluated chronologically on the held-out newest 20% of `train.csv` (`31,976` tickets, `6.49%` paid on time), scored exactly once after `TimeSeriesSplit(n_splits=5)` `RandomizedSearchCV` on the oldest 80% (`127,904` tickets).
+**CV results are the primary evidence** for model selection. The newest 20% holdout (`31,976` tickets, `6.49%` paid on time) was inspected several times during debugging, so it serves as a final check rather than a strictly untouched single-look test.
 
-| Model | CV ROC-AUC | Holdout ROC-AUC | Avg Precision | Precision | Recall | F1 | Threshold |
+Each model's decision threshold is the **cutoff that maximized F1 on older tickets** (computed from 5-fold `TimeSeriesSplit` out-of-fold predictions on the oldest 80%, `127,904` tickets) and was **applied unchanged** to the newer 20% holdout:
+
+| Model | CV ROC-AUC | Holdout ROC-AUC | Avg Precision | Precision | Recall | F1 | CV Threshold |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **HistGradientBoosting** *(Winner)* | **0.7930 ± 0.0385** | **0.7820** | **0.4526** | **0.6211** | 0.3372 | **0.4371** | 0.240 |
-| Logistic Regression (balanced) | 0.7714 ± 0.0408 | 0.7577 | 0.2635 | 0.3461 | **0.4475** | 0.3903 | 0.606 |
+| **HistGradientBoosting** *(Winner)* | **0.7930 ± 0.0385** | **0.7820** | **0.4526** | **0.8991** | 0.2746 | **0.4207** | 0.3743 |
+| Logistic Regression (balanced) | 0.7714 ± 0.0408 | 0.7577 | 0.2635 | 0.2808 | **0.5010** | 0.3599 | 0.4907 |
+
+- *Threshold shift note:* The older 80% period had a higher paid rate (`7.44%` vs `6.49%` on the newer 20%), which is **consistent with** the higher `HistGradientBoosting` cutoff (`0.3743`) trading lower recall for higher precision (`0.8991`) on the newer holdout.
+- *Earlier holdout-selected run:* Prior to moving threshold selection into CV, choosing thresholds directly on the holdout gave cutoffs of `0.2398` (HGB, holdout F1 `0.4371`) and `0.6063` (Logistic Regression, holdout F1 `0.3903`). Moving threshold selection to CV folds removed that holdout peek while leaving ranking metrics (`ROC-AUC`, `AP`) unchanged.
 
 `outputs/predictions.csv` contains **61,001** priority-ranked predictions for `test.csv` (probability range `0.0021` to `0.9962`, mean `0.1342`, `priority_rank = 1` least likely to be paid).
 

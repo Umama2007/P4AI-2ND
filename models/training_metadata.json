@@ -19,7 +19,8 @@
       "best_params": {
         "model__C": 5.0
       },
-      "train_seconds": 52.19
+      "train_seconds": 52.75,
+      "cv_threshold": 0.4907
     },
     "hgb": {
       "cv_roc_auc_mean": 0.79301,
@@ -32,7 +33,8 @@
         "model__l2_regularization": 0.1,
         "model__class_weight": null
       },
-      "train_seconds": 138.23
+      "train_seconds": 128.85,
+      "cv_threshold": 0.3743
     }
   },
   "ui_reference": {
@@ -113,5 +115,5 @@
       "lon": -83.1262
     }
   },
-  "total_seconds": 219.47
+  "total_seconds": 250.42
 }

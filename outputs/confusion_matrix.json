@@ -1,20 +1,20 @@
 {
   "model_key": "hgb",
   "model": "HistGradientBoosting",
-  "threshold": 0.2398,
+  "threshold": 0.3743,
   "matrix": [
     [
-      29473,
-      427
+      29836,
+      64
     ],
     [
-      1376,
-      700
+      1506,
+      570
     ]
   ],
-  "tn": 29473,
-  "fp": 427,
-  "fn": 1376,
-  "tp": 700,
-  "explanation": "Because only 6.5% of held-out tickets are paid on time, a default 0.50 cutoff would miss most paid tickets. We selected a threshold of 0.240, which maximizes the F1 balance between precision (0.621) and recall (0.337) for the winning HistGradientBoosting model."
+  "tn": 29836,
+  "fp": 64,
+  "fn": 1506,
+  "tp": 570,
+  "explanation": "Because only 6.5% of held-out tickets are paid on time, a default 0.50 cutoff would miss most paid tickets. We applied a fixed threshold of 0.374, which maximized F1 on out-of-fold TimeSeriesSplit predictions from the older 80% training tickets and was applied unchanged to the newer 20% holdout (achieving precision 0.899 and recall 0.275 for HistGradientBoosting)."
 }

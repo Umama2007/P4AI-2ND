@@ -11,6 +11,7 @@ from typing import Any
 import joblib
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.model_selection import RandomizedSearchCV, TimeSeriesSplit
 
 from fine_radar.data import (
@@ -19,12 +20,40 @@ from fine_radar.data import (
     chronological_train_test_split,
     load_and_prepare_data,
 )
-from fine_radar.evaluate import OUTPUTS_DIR, compute_and_save_outputs
+from fine_radar.evaluate import (
+    OUTPUTS_DIR,
+    compute_and_save_outputs,
+    find_best_f1_threshold,
+)
 from fine_radar.pipeline import RANDOM_STATE, build_pipeline
 
 logger = logging.getLogger(__name__)
 
 MODELS_DIR = Path("models")
+
+
+def select_threshold_from_cv(
+    estimator: Any,
+    X_train: pd.DataFrame,
+    y_train: pd.Series,
+    n_splits: int = 5,
+) -> float:
+    """Pick the F1-maximizing threshold from out-of-fold predictions on the 80% only.
+
+    The holdout is never used here. Each fold is trained on older rows and
+    predicts newer rows, matching the time-aware CV used for model search.
+    """
+    tscv = TimeSeriesSplit(n_splits=n_splits)
+    oof_proba = np.full(len(y_train), np.nan)
+    for train_idx, val_idx in tscv.split(X_train):
+        model = clone(estimator)
+        model.fit(X_train.iloc[train_idx], y_train.iloc[train_idx])
+        oof_proba[val_idx] = model.predict_proba(X_train.iloc[val_idx])[:, 1]
+
+    # The first TimeSeriesSplit chunk is never validated, so drop its NaNs.
+    mask = ~np.isnan(oof_proba)
+    threshold, _ = find_best_f1_threshold(y_train.to_numpy()[mask], oof_proba[mask])
+    return float(threshold)
 
 
 def get_param_distributions(model_name: str) -> tuple[dict[str, list[Any]], int]:
@@ -175,7 +204,21 @@ def train_and_evaluate(
             fitted_models[best_model_name], models_path / "best_pipeline.joblib"
         )
 
-    # Evaluate ONCE on the held-out newest 20%.
+    # Choose each model's decision threshold strictly from time-aware CV
+    # out-of-fold predictions on the oldest 80% (never touching the holdout).
+    cv_thresholds: dict[str, float] = {}
+    for model_name, est in fitted_models.items():
+        thr = select_threshold_from_cv(est, X_train, y_train, n_splits=n_splits)
+        cv_thresholds[model_name] = thr
+        cv_summary[model_name]["cv_threshold"] = round(thr, 4)
+        logger.info(
+            "Selected CV F1 threshold for '%s': %.4f (from %d-fold TimeSeriesSplit OOF)",
+            model_name,
+            thr,
+            n_splits,
+        )
+
+    # Evaluate ONCE on the held-out newest 20% using the fixed CV thresholds.
     eval_summary = compute_and_save_outputs(
         models=fitted_models,
         cv_summary=cv_summary,
@@ -186,6 +229,7 @@ def train_and_evaluate(
         max_perm_samples=max_perm_samples,
         perm_repeats=perm_repeats,
         random_state=random_state,
+        thresholds_override=cv_thresholds,
     )
 
     metadata = {

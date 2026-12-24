@@ -222,11 +222,12 @@ def compute_and_save_outputs(
 
     threshold_explanation = (
         f"Because only {y_true.mean() * 100:.1f}% of held-out tickets are paid on time, "
-        f"a default 0.50 cutoff would miss most paid tickets. We selected a threshold of "
-        f"{best_thr:.3f}, which maximizes the F1 balance between precision "
-        f"({precision_score(y_true, best_pred, zero_division=0):.3f}) and recall "
-        f"({recall_score(y_true, best_pred, zero_division=0):.3f}) for the winning "
-        f"{model_labels.get(best_model_name, best_model_name)} model."
+        f"a default 0.50 cutoff would miss most paid tickets. We applied a fixed threshold of "
+        f"{best_thr:.3f}, which maximized F1 on out-of-fold TimeSeriesSplit predictions from "
+        f"the older 80% training tickets and was applied unchanged to the newer 20% holdout "
+        f"(achieving precision {precision_score(y_true, best_pred, zero_division=0):.3f} and "
+        f"recall {recall_score(y_true, best_pred, zero_division=0):.3f} for "
+        f"{model_labels.get(best_model_name, best_model_name)})."
     )
 
     cm_payload = {
