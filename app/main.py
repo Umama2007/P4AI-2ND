@@ -136,7 +136,10 @@ def get_overview() -> dict[str, Any]:
     preds_df = _load_predictions_df()
 
     if metrics is None:
-        return {"ready": False, "message": "No evaluation outputs found yet. Run train.py first."}
+        return {
+            "ready": False,
+            "message": "No evaluation outputs found yet. Run train.py first.",
+        }
 
     queue_stats: dict[str, Any] = {}
     if preds_df is not None and len(preds_df) > 0:
@@ -408,4 +411,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

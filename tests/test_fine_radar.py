@@ -26,9 +26,13 @@ def _make_sample_tickets(n: int = 80) -> pd.DataFrame:
     rng = np.random.default_rng(42)
     dates = pd.date_range("2008-01-01", periods=n, freq="7D")
     hearing_dates = [
-        (d + pd.Timedelta(days=int(rng.integers(10, 60)))).strftime("%Y-%m-%d %H:%M:%S")
-        if i % 7 != 0
-        else np.nan
+        (
+            (d + pd.Timedelta(days=int(rng.integers(10, 60)))).strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
+            if i % 7 != 0
+            else np.nan
+        )
         for i, d in enumerate(dates)
     ]
     fine = rng.choice([50.0, 100.0, 250.0, 500.0], size=n)
@@ -43,13 +47,24 @@ def _make_sample_tickets(n: int = 80) -> pd.DataFrame:
         {
             "ticket_id": np.arange(1000, 1000 + n),
             "agency_name": rng.choice(
-                ["Buildings, Safety Engineering & Env Department", "Department of Public Works"],
+                [
+                    "Buildings, Safety Engineering & Env Department",
+                    "Department of Public Works",
+                ],
                 size=n,
             ),
-            "inspector_name": rng.choice(["Insp A", "Insp B", "Insp C", "Insp D"], size=n),
-            "violation_code": rng.choice(["9-1-36(a)", "22-2-88", "61-81.0100/32.0066"], size=n),
+            "inspector_name": rng.choice(
+                ["Insp A", "Insp B", "Insp C", "Insp D"], size=n
+            ),
+            "violation_code": rng.choice(
+                ["9-1-36(a)", "22-2-88", "61-81.0100/32.0066"], size=n
+            ),
             "disposition": rng.choice(
-                ["Responsible by Default", "Responsible by Admission", "Responsible by Determination"],
+                [
+                    "Responsible by Default",
+                    "Responsible by Admission",
+                    "Responsible by Determination",
+                ],
                 size=n,
             ),
             "ticket_issued_date": [d.strftime("%Y-%m-%d %H:%M:%S") for d in dates],
@@ -61,9 +76,15 @@ def _make_sample_tickets(n: int = 80) -> pd.DataFrame:
             "state_fee": state_fee,
             "clean_up_cost": clean_up,
             "judgment_amount": judgment,
-            "grafitti_status": rng.choice([np.nan, "GRAFFITI TICKET"], size=n, p=[0.9, 0.1]),
-            "country": rng.choice(["USA", "Canada", np.nan], size=n, p=[0.9, 0.05, 0.05]),
-            "state": rng.choice(["MI", "OH", "IL", np.nan], size=n, p=[0.7, 0.15, 0.1, 0.05]),
+            "grafitti_status": rng.choice(
+                [np.nan, "GRAFFITI TICKET"], size=n, p=[0.9, 0.1]
+            ),
+            "country": rng.choice(
+                ["USA", "Canada", np.nan], size=n, p=[0.9, 0.05, 0.05]
+            ),
+            "state": rng.choice(
+                ["MI", "OH", "IL", np.nan], size=n, p=[0.7, 0.15, 0.1, 0.05]
+            ),
             "lat": 42.33 + rng.normal(0, 0.05, size=n),
             "lon": -83.05 + rng.normal(0, 0.05, size=n),
             "compliance": rng.choice([0.0, 1.0, np.nan], size=n, p=[0.78, 0.12, 0.10]),
@@ -177,7 +198,9 @@ def test_frequency_encoder_handles_unseen_categories() -> None:
 
 
 @pytest.mark.parametrize("model_name", ["logistic", "hgb"])
-def test_pipeline_runs_end_to_end_on_small_sample(model_name: str, tmp_path: Path) -> None:
+def test_pipeline_runs_end_to_end_on_small_sample(
+    model_name: str, tmp_path: Path
+) -> None:
     df = drop_unlabeled_rows(_make_sample_tickets(100))
     X_train, X_test, y_train, y_test = chronological_train_test_split(df)
 
@@ -218,14 +241,20 @@ def test_no_preprocessing_fitted_on_holdout_20_percent() -> None:
     pipe.fit(X_train, y_train)
 
     # Check numeric imputer median matches X_train fine_amount median exactly.
-    num_imputer = pipe.named_steps["preprocess"].named_transformers_["num"].named_steps["imputer"]
+    num_imputer = (
+        pipe.named_steps["preprocess"].named_transformers_["num"].named_steps["imputer"]
+    )
     fe_cols = list(pipe.named_steps["features"].transform(X_train).columns)
     fine_idx = fe_cols.index("fine_amount")
     expected_fine_median = float(X_train["fine_amount"].median())
     assert num_imputer.statistics_[fine_idx] == pytest.approx(expected_fine_median)
 
     # Check FrequencyEncoder never saw the holdout-only agency.
-    freq_enc = pipe.named_steps["preprocess"].named_transformers_["high_cat"].named_steps["freq"]
+    freq_enc = (
+        pipe.named_steps["preprocess"]
+        .named_transformers_["high_cat"]
+        .named_steps["freq"]
+    )
     agency_freq_map = freq_enc.frequencies_[0]
     assert "ONLY_IN_HOLDOUT_AGENCY" not in agency_freq_map
 
@@ -266,4 +295,3 @@ print("RELOAD_MATCH_OK")
         env={**__import__("os").environ, "PYTHONPATH": "src"},
     )
     assert "RELOAD_MATCH_OK" in proc.stdout
-
