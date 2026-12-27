@@ -8,6 +8,7 @@ and evaluates it on the same newest 20% holdout used by the main pipeline.
 
 from __future__ import annotations
 
+import argparse
 import json
 import logging
 from pathlib import Path
@@ -179,8 +180,28 @@ def run_ablation(
 
 def main() -> None:
     """CLI entry point for the issuance-time ablation experiment."""
+    parser = argparse.ArgumentParser(
+        description=(
+            "Run the Day-0 issuance-time ablation without late_fee, disposition, "
+            "judgment_amount, total_fee, or constant columns."
+        )
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        default=None,
+        help="Optional JSON path to save ablation metrics (e.g., outputs/ablation_results.json).",
+    )
+    parser.add_argument(
+        "--n-splits",
+        type=int,
+        default=5,
+        help="Number of TimeSeriesSplit CV folds on the oldest 80%% (default: 5).",
+    )
+    args = parser.parse_args()
+
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
-    res = run_ablation()
+    res = run_ablation(output_json=args.output, n_splits=args.n_splits)
     print("\n=== Issuance-Time Ablation (no late_fee / disposition / constants) ===")
     print(
         f"CV ROC-AUC:      {res['cv_roc_auc_mean']:.4f} +/- {res['cv_roc_auc_std']:.4f}"
@@ -193,6 +214,8 @@ def main() -> None:
         f"Recall={res['holdout_recall']:.4f} | "
         f"F1={res['holdout_f1']:.4f}"
     )
+    if args.output is not None:
+        print(f"Saved JSON:      {args.output}")
 
 
 if __name__ == "__main__":
