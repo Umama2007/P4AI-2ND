@@ -11,6 +11,7 @@ from typing import List
 import numpy as np
 import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.exceptions import NotFittedError
 
 # Numeric fee columns kept from raw tickets when present.
 FEE_COLUMNS: tuple[str, ...] = (
@@ -340,6 +341,12 @@ class FrequencyEncoder(BaseEstimator, TransformerMixin):
 
     def transform(self, X: object) -> np.ndarray:
         """Replace categories with their training-fold frequencies."""
+        if not self.frequencies_ or self.n_features_in_ <= 0:
+            raise NotFittedError(
+                "This FrequencyEncoder instance is not fitted yet. "
+                "Call 'fit' before using 'transform'."
+            )
+
         arr = np.asarray(X, dtype=object)
         if arr.ndim == 1:
             arr = arr.reshape(-1, 1)
