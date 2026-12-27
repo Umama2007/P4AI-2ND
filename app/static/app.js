@@ -9,6 +9,7 @@
     cm: null,
     calibration: null,
     features: null,
+    ablation: null,
     queue: {
       search: "",
       risk: "all",
@@ -275,7 +276,7 @@
         <div class="tl-item">
           <strong>Newest 20% (${fmtNum(meta.holdout_rows || metrics.holdout_size)} rows)</strong>
           <span>${teMin} → ${teMax}</span>
-          <span>Locked away and scored exactly once at the end</span>
+          <span>Held out from training &amp; CV threshold selection</span>
         </div>
       </div>
       <div class="tl-item">
@@ -313,6 +314,8 @@
       document.getElementById("thresholdExplanation").textContent =
         state.overview.metrics.threshold_explanation;
     }
+
+    renderAblation();
 
     if (!window.Plotly) return;
 
@@ -534,6 +537,62 @@
       .join("");
   }
 
+  function renderAblation() {
+    const body = document.getElementById("ablationTableBody");
+    const note = document.getElementById("ablationNote");
+    if (!body || !state.overview || !state.overview.ready) return;
+
+    const fullRow = (state.overview.metrics.models || []).find((m) => m.is_best);
+    const ab = state.ablation && state.ablation.ready ? state.ablation.data : null;
+    if (!ab || !fullRow) {
+      body.innerHTML = `<tr><td colspan="6" class="empty-cell">Run <code>python -m fine_radar.ablation --output outputs/ablation_results.json</code> to view Day-0 comparison.</td></tr>`;
+      return;
+    }
+
+    const rocDiff = ab.holdout_roc_auc - fullRow.roc_auc;
+    const apDiff = ab.holdout_average_precision - fullRow.average_precision;
+    body.innerHTML = `
+      <tr>
+        <td><strong>Post-Hearing Full (${escapeHtml(fullRow.model)})</strong></td>
+        <td>${fmtDec(fullRow.cv_roc_auc_mean, 4)} ± ${fmtDec(fullRow.cv_roc_auc_std, 3)}</td>
+        <td><strong>${fmtDec(fullRow.roc_auc, 4)}</strong></td>
+        <td>${fmtDec(fullRow.average_precision, 4)}</td>
+        <td>${fmtDec(fullRow.threshold, 4)}</td>
+        <td>None</td>
+      </tr>
+      <tr>
+        <td><strong>Day-0 Issuance-Time Ablation</strong></td>
+        <td>${fmtDec(ab.cv_roc_auc_mean, 4)} ± ${fmtDec(ab.cv_roc_auc_std, 3)}</td>
+        <td><strong>${fmtDec(ab.holdout_roc_auc, 4)}</strong></td>
+        <td>${fmtDec(ab.holdout_average_precision, 4)}</td>
+        <td>${fmtDec(ab.cv_threshold, 4)}</td>
+        <td><code>${escapeHtml((ab.dropped_features || []).join(", "))}</code></td>
+      </tr>
+    `;
+    if (note) {
+      note.textContent =
+        `Removing post-hearing features lowers holdout ROC-AUC by ${Math.abs(rocDiff).toFixed(4)} ` +
+        `(${rocDiff.toFixed(4)}) and Average Precision by ${Math.abs(apDiff).toFixed(4)} (${apDiff.toFixed(4)}). ` +
+        `At the ablation's 0.6229 cutoff only ~44 of 31,976 tickets are flagged as paid, so compare ranking metrics (ROC-AUC and AP).`;
+    }
+  }
+
+  function updateLiveTotalFee() {
+    const out = document.getElementById("liveTotalFee");
+    if (!out) return;
+    const num = (id) => Number(document.getElementById(id)?.value || 0);
+    const total = Math.max(
+      0,
+      num("f_fine") +
+        num("f_late") +
+        num("f_admin") +
+        num("f_state_fee") +
+        num("f_cleanup") -
+        num("f_discount")
+    );
+    out.textContent = `$${total.toFixed(2)}`;
+  }
+
   function applyPreset(kind) {
     if (kind === "admission") {
       document.getElementById("f_fine").value = 50;
@@ -558,6 +617,7 @@
       document.getElementById("f_discount").value = 0;
       document.getElementById("f_cleanup").value = 0;
     }
+    updateLiveTotalFee();
   }
 
   function renderPredictionGauge(res) {
@@ -753,6 +813,11 @@
       b.addEventListener("click", () => applyPreset(b.dataset.preset))
     );
     document.getElementById("predictForm").addEventListener("submit", handlePredictSubmit);
+    ["f_fine", "f_late", "f_discount", "f_admin", "f_state_fee", "f_cleanup"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", updateLiveTotalFee);
+    });
+    updateLiveTotalFee();
 
     // Queue controls
     let searchTimer = null;
@@ -767,6 +832,26 @@
     document.getElementById("queueRisk").addEventListener("change", (e) => {
       state.queue.risk = e.target.value;
       state.queue.page = 1;
+      loadQueue();
+    });
+    document.getElementById("queuePageSize").addEventListener("change", (e) => {
+      state.queue.page_size = Number(e.target.value) || 20;
+      state.queue.page = 1;
+      loadQueue();
+    });
+    document.getElementById("queueReset").addEventListener("click", () => {
+      state.queue.search = "";
+      state.queue.risk = "all";
+      state.queue.sort = "priority_rank";
+      state.queue.order = "asc";
+      state.queue.page = 1;
+      state.queue.page_size = 20;
+      document.getElementById("queueSearch").value = "";
+      document.getElementById("queueRisk").value = "all";
+      document.getElementById("queuePageSize").value = "20";
+      document.querySelectorAll("#queueTable .sort-ind").forEach((s) => (s.textContent = ""));
+      const defaultSort = document.querySelector('#queueTable th[data-sort="priority_rank"] .sort-ind');
+      if (defaultSort) defaultSort.textContent = "↑";
       loadQueue();
     });
     document.querySelectorAll("#queueTable th[data-sort]").forEach((th) => {
@@ -799,19 +884,21 @@
 
     // Load API payloads in parallel
     try {
-      const [ov, curves, cm, cal, feats, opts] = await Promise.all([
+      const [ov, curves, cm, cal, feats, opts, ablation] = await Promise.all([
         fetchJson("/api/overview"),
         fetchJson("/api/curves"),
         fetchJson("/api/confusion-matrix"),
         fetchJson("/api/calibration"),
         fetchJson("/api/features"),
         fetchJson("/api/options"),
+        fetchJson("/api/ablation"),
       ]);
       state.overview = ov;
       state.curves = curves;
       state.cm = cm;
       state.calibration = cal;
       state.features = feats;
+      state.ablation = ablation;
 
       if (opts && opts.options) {
         const o = opts.options;
@@ -828,6 +915,7 @@
           document.getElementById("f_cleanup").value = o.defaults.clean_up_cost ?? 0;
           document.getElementById("f_lat").value = o.defaults.lat ?? 42.38;
           document.getElementById("f_lon").value = o.defaults.lon ?? -83.1;
+          updateLiveTotalFee();
         }
       }
 

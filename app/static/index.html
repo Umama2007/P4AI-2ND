@@ -64,7 +64,7 @@
           Download Predictions
         </a>
         <div class="integrity-note">
-          Evaluated chronologically on the newest 20% holdout set (no leakage).
+          Post-hearing tool: evaluated chronologically on the newest 20% holdout (CV ROC-AUC is primary).
         </div>
       </div>
     </aside>
@@ -95,14 +95,15 @@
             <h2>Identify high-risk unpaid blight tickets before they go delinquent.</h2>
             <p>
               Only about <strong>7%</strong> of historical Detroit blight tickets are paid on time.
-              Fine Radar uses a single leakage-free <code>scikit-learn</code> Pipeline trained on
-              older tickets (80%) and tested once on the newest 20% to rank future tickets by payment likelihood.
+              Fine Radar is a <strong>post-hearing prioritization tool</strong> using a single
+              <code>scikit-learn</code> Pipeline trained on older tickets (80%) and checked on
+              the newest 20% holdout to rank future tickets by payment likelihood.
             </p>
             <div class="hero-chips">
               <span class="chip chip-green">TimeSeriesSplit CV</span>
               <span class="chip chip-blue">Single End-to-End Pipeline</span>
               <span class="chip chip-slate">Target-Free Encoding</span>
-              <span class="chip chip-slate">Single Final Holdout Test</span>
+              <span class="chip chip-slate">Post-Hearing Scope</span>
             </div>
           </div>
           <div class="hero-actions">
@@ -144,7 +145,7 @@
             </div>
             <p class="chart-caption">
               Training and cross-validation only use older tickets. The newest 20% holdout set
-              is kept locked away and scored exactly once to simulate real-world future performance.
+              is kept out of training and CV threshold selection (CV ROC-AUC remains the primary selection metric).
             </p>
           </div>
         </div>
@@ -179,6 +180,34 @@
           <p class="chart-caption" id="thresholdExplanation">
             Accuracy is intentionally avoided as the primary metric because ~93% of tickets are unpaid.
             ROC-AUC and Average Precision measure how reliably the model ranks paid vs unpaid tickets.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Post-Hearing vs. Day-0 Issuance-Time Ablation</h3>
+            <span class="badge-muted">Honest Scope Check</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table" id="ablationTable">
+              <thead>
+                <tr>
+                  <th>Model Scope</th>
+                  <th>CV ROC-AUC</th>
+                  <th>Holdout ROC-AUC</th>
+                  <th>Avg Precision (PR-AUC)</th>
+                  <th>CV Threshold</th>
+                  <th>Features Dropped</th>
+                </tr>
+              </thead>
+              <tbody id="ablationTableBody">
+                <tr><td colspan="6" class="empty-cell">Loading ablation comparison…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="chart-caption" id="ablationNote">
+            The main post-hearing model uses <code>late_fee</code> and <code>disposition</code>, which are recorded after the hearing.
+            Removing them shows Day-0 issuance-time performance so the model is not overstated for same-day scoring.
           </p>
         </div>
 
@@ -364,6 +393,7 @@
                 <span id="predictBtnSpinner" class="btn-spinner hidden"></span>
                 Predict Payment Probability
               </button>
+              <span class="live-total-pill">Estimated Total Fee: <strong id="liveTotalFee">$305.00</strong></span>
               <span class="hint-text">Runs the saved scikit-learn Pipeline locally.</span>
             </div>
           </form>
@@ -411,6 +441,12 @@
                 <option value="medium">Medium Risk (8–20%)</option>
                 <option value="low">Lower Risk (≥20%)</option>
               </select>
+              <select id="queuePageSize" class="input input-sm" aria-label="Rows per page">
+                <option value="20" selected>20 / page</option>
+                <option value="50">50 / page</option>
+                <option value="100">100 / page</option>
+              </select>
+              <button type="button" id="queueReset" class="btn btn-outline btn-sm">Reset</button>
               <a href="/api/download/predictions" class="btn btn-primary btn-sm" download>Export CSV</a>
             </div>
           </div>
