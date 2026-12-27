@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,7 @@ import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 logger = logging.getLogger(__name__)
 
@@ -92,6 +93,47 @@ class PredictRequest(BaseModel):
     country: str = Field(default="USA", max_length=50)
     state: str = Field(default="MI", max_length=20)
 
+    @field_validator("ticket_issued_date")
+    @classmethod
+    def validate_issue_date(cls, value: str) -> str:
+        """Require a valid ISO calendar date (YYYY-MM-DD)."""
+        cleaned = value.strip()
+        try:
+            date.fromisoformat(cleaned)
+        except ValueError as exc:
+            raise ValueError(
+                "ticket_issued_date must be a valid YYYY-MM-DD date."
+            ) from exc
+        return cleaned
+
+    @field_validator("hearing_date", mode="before")
+    @classmethod
+    def validate_hearing_date(cls, value: Any) -> str | None:
+        """Normalize blank hearing dates to None and validate YYYY-MM-DD format."""
+        if value is None:
+            return None
+        cleaned = str(value).strip()
+        if not cleaned:
+            return None
+        try:
+            date.fromisoformat(cleaned)
+        except ValueError as exc:
+            raise ValueError("hearing_date must be a valid YYYY-MM-DD date.") from exc
+        return cleaned
+
+    @field_validator(
+        "agency_name",
+        "inspector_name",
+        "violation_code",
+        "disposition",
+        "country",
+        "state",
+    )
+    @classmethod
+    def strip_text_fields(cls, value: str) -> str:
+        """Trim surrounding whitespace from text inputs."""
+        return value.strip()
+
 
 @app.exception_handler(Exception)
 async def safe_exception_handler(request: Any, exc: Exception) -> JSONResponse:
@@ -125,6 +167,7 @@ def health() -> dict[str, Any]:
         "model_ready": (MODELS_DIR / "best_pipeline.joblib").exists(),
         "metrics_ready": (OUTPUTS_DIR / "metrics.json").exists(),
         "predictions_ready": (OUTPUTS_DIR / "predictions.csv").exists(),
+        "ablation_ready": (OUTPUTS_DIR / "ablation_results.json").exists(),
     }
 
 
@@ -193,6 +236,18 @@ def get_features() -> dict[str, Any]:
     return {"ready": True, "data": data}
 
 
+@app.get("/api/ablation")
+def get_ablation() -> dict[str, Any]:
+    """Return Day-0 issuance-time ablation results for transparent comparison."""
+    data = _read_json(OUTPUTS_DIR / "ablation_results.json")
+    if data is None:
+        return {
+            "ready": False,
+            "message": "Issuance-time ablation results not available yet.",
+        }
+    return {"ready": True, "data": data}
+
+
 @app.get("/api/options")
 def get_options() -> dict[str, Any]:
     meta = _read_json(MODELS_DIR / "training_metadata.json")
@@ -258,7 +313,7 @@ def predict_single(payload: PredictRequest) -> dict[str, Any]:
             {
                 "ticket_id": 0,
                 "agency_name": payload.agency_name,
-                "inspector_name": payload.inspector_name,
+                "inspector_name": payload.inspector_name or "Unknown",
                 "violation_code": payload.violation_code,
                 "disposition": payload.disposition,
                 "ticket_issued_date": payload.ticket_issued_date,
@@ -334,17 +389,18 @@ def get_priority_queue(
 
     # Filter by risk bucket
     probs = work["predicted_probability_paid_on_time"]
-    if risk == "high":
+    risk_key = risk.strip().lower()
+    if risk_key == "high":
         work = work[probs < 0.08]
-    elif risk == "medium":
+    elif risk_key == "medium":
         work = work[(probs >= 0.08) & (probs < 0.20)]
-    elif risk == "low":
+    elif risk_key == "low":
         work = work[probs >= 0.20]
 
-    # Search by ticket_id prefix/substring
+    # Search by literal ticket_id substring (regex=False avoids crashes on "[" etc.)
     q = search.strip()
     if q:
-        work = work[work["ticket_id"].astype(str).str.contains(q, na=False)]
+        work = work[work["ticket_id"].astype(str).str.contains(q, regex=False, na=False)]
 
     # Sorting
     allowed_sort = {
