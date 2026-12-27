@@ -79,6 +79,15 @@
     return typeof n === "number" ? n.toFixed(digits) : "—";
   }
 
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
   function showNotice(msg) {
     const el = document.getElementById("globalNotice");
     if (!msg) {
@@ -204,9 +213,9 @@
       .map(
         (k) => `
         <div class="card kpi-card">
-          <div class="kpi-label">${k.label}</div>
-          <div class="kpi-value ${k.cls}">${k.value}</div>
-          <div class="kpi-sub">${k.sub}</div>
+          <div class="kpi-label">${escapeHtml(k.label)}</div>
+          <div class="kpi-value ${escapeHtml(k.cls)}">${escapeHtml(k.value)}</div>
+          <div class="kpi-sub">${escapeHtml(k.sub)}</div>
         </div>`
       )
       .join("");
@@ -286,7 +295,7 @@
         (r) => `
         <tr>
           <td>
-            <strong>${r.model}</strong>
+            <strong>${escapeHtml(r.model)}</strong>
             ${r.is_best ? `<span class="pill pill-accent" style="margin-left:8px;padding:2px 8px;font-size:0.72rem;">Winner</span>` : ""}
           </td>
           <td>${fmtDec(r.cv_roc_auc_mean, 4)} ± ${fmtDec(r.cv_roc_auc_std, 3)}</td>
@@ -486,30 +495,31 @@
     }
 
     const q = filter.trim().toLowerCase();
+    const ranked = all.map((f, idx) => ({ ...f, _rank: idx + 1 }));
     const filtered = q
-      ? all.filter(
+      ? ranked.filter(
           (f) =>
             f.label.toLowerCase().includes(q) ||
             f.description.toLowerCase().includes(q) ||
             f.feature.toLowerCase().includes(q)
         )
-      : all;
+      : ranked;
 
     const listEl = document.getElementById("featureList");
     if (!filtered.length) {
-      listEl.innerHTML = `<div class="empty-state">No features match "${filter}".</div>`;
+      listEl.innerHTML = `<div class="empty-state">No features match "${escapeHtml(filter)}".</div>`;
       return;
     }
 
     listEl.innerHTML = filtered
       .map(
-        (f, i) => `
+        (f) => `
         <div class="feature-card">
           <div class="feature-card-top">
-            <h4>${i + 1}. ${f.label}</h4>
+            <h4>${f._rank}. ${escapeHtml(f.label)}</h4>
             <span class="feature-score">Δ ${f.importance_mean.toFixed(4)}</span>
           </div>
-          <p>${f.description}</p>
+          <p>${escapeHtml(f.description)}</p>
         </div>`
       )
       .join("");
@@ -519,7 +529,9 @@
   function populateSelect(id, items, fallback) {
     const sel = document.getElementById(id);
     const list = items && items.length ? items : fallback;
-    sel.innerHTML = list.map((v) => `<option value="${v}">${v}</option>`).join("");
+    sel.innerHTML = list
+      .map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`)
+      .join("");
   }
 
   function applyPreset(kind) {
@@ -668,7 +680,7 @@
     try {
       const data = await fetchJson(`/api/queue?${params.toString()}`);
       if (!data.ready) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">${data.message || "No predictions available."}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">${escapeHtml(data.message || "No predictions available.")}</td></tr>`;
         document.getElementById("queueMeta").textContent = "0 tickets";
         return;
       }
@@ -698,19 +710,19 @@
           return `
             <tr>
               <td><strong>#${fmtNum(it.priority_rank)}</strong></td>
-              <td><code>${it.ticket_id}</code></td>
+              <td><code>${escapeHtml(it.ticket_id)}</code></td>
               <td><strong>${it.probability_percent.toFixed(2)}%</strong></td>
               <td>
                 <div class="mini-bar-track">
                   <div class="mini-bar-fill" style="width:${Math.min(width, 100)}%;background:${color};"></div>
                 </div>
               </td>
-              <td><span class="pill pill-${it.risk_level}">${it.risk_label}</span></td>
+              <td><span class="pill pill-${escapeHtml(it.risk_level)}">${escapeHtml(it.risk_label)}</span></td>
             </tr>`;
         })
         .join("");
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">Could not load queue: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">Could not load queue: ${escapeHtml(err.message)}</td></tr>`;
     }
   }
 
