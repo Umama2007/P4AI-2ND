@@ -36,7 +36,7 @@
 13. [Common Questions & Troubleshooting](#13-common-questions--troubleshooting)
 14. [Simple Word Glossary](#14-simple-word-glossary)
 15. [Limitations, Ethics & Responsible Use](#15-limitations-ethics--responsible-use)
-16. [Data Sources & Contributors](#16-data-sources--contributors)
+
 
 ---
 
@@ -520,9 +520,3 @@ Run **`python scripts/viva_demo.py`** in a terminal alongside the open browser d
 
 ---
 
-## 16. Data Sources & Contributors
-
-- **Detroit Open Data Portal:** https://data.detroitmi.gov/
-- **Course Mirror (University of Michigan — *Applied Machine Learning in Python*):** `https://github.com/ycchen00/Applied-Machine-Learning-in-Python` (`train.csv`, `test.csv`, `addresses.csv`, `latlons.csv`)
-- **Kaggle Competition:** [Detroit Blight Ticket Compliance](https://www.kaggle.com/c/detroit-blight-ticket-compliance)
-- **Contributors:** Umama & Aiza Kashif — see `git log` for full commit history.
