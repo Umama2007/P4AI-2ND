@@ -400,7 +400,9 @@ def get_priority_queue(
     # Search by literal ticket_id substring (regex=False avoids crashes on "[" etc.)
     q = search.strip()
     if q:
-        work = work[work["ticket_id"].astype(str).str.contains(q, regex=False, na=False)]
+        work = work[
+            work["ticket_id"].astype(str).str.contains(q, regex=False, na=False)
+        ]
 
     # Sorting
     allowed_sort = {

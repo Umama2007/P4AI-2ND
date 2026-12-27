@@ -44,7 +44,10 @@ def test_overview_curves_ablation_and_features(client: TestClient) -> None:
 
     cm = client.get("/api/confusion-matrix").json()
     assert cm["ready"] is True
-    assert cm["data"]["tn"] + cm["data"]["fp"] + cm["data"]["fn"] + cm["data"]["tp"] == 31976
+    assert (
+        cm["data"]["tn"] + cm["data"]["fp"] + cm["data"]["fn"] + cm["data"]["tp"]
+        == 31976
+    )
 
     cal = client.get("/api/calibration").json()
     assert cal["ready"] is True
@@ -78,7 +81,9 @@ def test_queue_filtering_sorting_and_regex_safety(client: TestClient) -> None:
     assert special["total"] == 0
 
     # Descending sort puts rank 61001 first
-    desc = client.get("/api/queue?sort=priority_rank&order=desc&page=1&page_size=5").json()
+    desc = client.get(
+        "/api/queue?sort=priority_rank&order=desc&page=1&page_size=5"
+    ).json()
     assert desc["items"][0]["priority_rank"] == 61001
 
 

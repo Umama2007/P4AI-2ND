@@ -20,9 +20,7 @@ OUTPUTS_DIR = BASE_DIR / "outputs"
 
 def _load_json(path: Path) -> dict | list:
     if not path.exists():
-        raise FileNotFoundError(
-            f"Required file not found: {path}. Run training first."
-        )
+        raise FileNotFoundError(f"Required file not found: {path}. Run training first.")
     return json.loads(path.read_text(encoding="utf-8"))
 
 

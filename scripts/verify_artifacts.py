@@ -41,7 +41,9 @@ def verify_artifacts() -> list[str]:
     if errors:
         return errors
 
-    meta = json.loads((MODELS_DIR / "training_metadata.json").read_text(encoding="utf-8"))
+    meta = json.loads(
+        (MODELS_DIR / "training_metadata.json").read_text(encoding="utf-8")
+    )
     metrics = json.loads((OUTPUTS_DIR / "metrics.json").read_text(encoding="utf-8"))
     cm = json.loads((OUTPUTS_DIR / "confusion_matrix.json").read_text(encoding="utf-8"))
     ablation = json.loads(
@@ -53,11 +55,15 @@ def verify_artifacts() -> list[str]:
         errors.append("train_rows + holdout_rows does not equal total_labeled_rows.")
 
     if meta["holdout_rows"] != metrics["holdout_size"]:
-        errors.append("holdout_rows mismatch between training_metadata.json and metrics.json.")
+        errors.append(
+            "holdout_rows mismatch between training_metadata.json and metrics.json."
+        )
 
     cm_total = cm["tn"] + cm["fp"] + cm["fn"] + cm["tp"]
     if cm_total != metrics["holdout_size"]:
-        errors.append(f"Confusion matrix sum ({cm_total}) != holdout_size ({metrics['holdout_size']}).")
+        errors.append(
+            f"Confusion matrix sum ({cm_total}) != holdout_size ({metrics['holdout_size']})."
+        )
 
     if cm["tp"] + cm["fn"] != metrics["holdout_paid_count"]:
         errors.append("Confusion matrix actual positives != holdout_paid_count.")
