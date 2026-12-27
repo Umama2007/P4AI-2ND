@@ -197,6 +197,41 @@ def test_frequency_encoder_handles_unseen_categories() -> None:
     assert transformed[2, 0] == pytest.approx(0.0)
 
 
+def test_frequency_encoder_raises_when_unfitted() -> None:
+    from sklearn.exceptions import NotFittedError
+
+    enc = FrequencyEncoder()
+    with pytest.raises(NotFittedError):
+        enc.transform(pd.DataFrame({"col": ["a"]}))
+
+
+def test_chronological_split_rejects_tiny_input() -> None:
+    single_row = pd.DataFrame(
+        {
+            "ticket_id": [1],
+            "ticket_issued_date": ["2010-01-01"],
+            "compliance": [0],
+        }
+    )
+    with pytest.raises(ValueError, match="at least 2 rows"):
+        chronological_train_test_split(single_row)
+
+
+def test_ablation_pipeline_excludes_post_hearing_features() -> None:
+    from fine_radar.ablation import build_issuance_pipeline
+
+    df = drop_unlabeled_rows(_make_sample_tickets(80))
+    X_train, X_test, y_train, _ = chronological_train_test_split(df)
+    pipe = build_issuance_pipeline(random_state=42)
+    pipe.fit(X_train, y_train)
+    feature_names = list(pipe.named_steps["preprocess"].get_feature_names_out())
+    forbidden = ("late_fee", "disposition", "judgment_amount", "total_fee")
+    for bad in forbidden:
+        assert all(bad not in name for name in feature_names)
+    proba = pipe.predict_proba(X_test)[:, 1]
+    assert np.all((proba >= 0.0) & (proba <= 1.0))
+
+
 @pytest.mark.parametrize("model_name", ["logistic", "hgb"])
 def test_pipeline_runs_end_to_end_on_small_sample(
     model_name: str, tmp_path: Path
@@ -264,10 +299,15 @@ def test_no_preprocessing_fitted_on_holdout_20_percent() -> None:
 
 def test_saved_model_reloads_in_fresh_process() -> None:
     """Reload models/best_pipeline.joblib in a fresh Python process and verify predictions."""
+    from fine_radar.data import DEFAULT_RAW_DIR
+
     model_path = Path("models/best_pipeline.joblib")
     preds_path = Path("outputs/predictions.csv")
+    raw_test_path = Path(DEFAULT_RAW_DIR) / "test.csv"
     if not model_path.exists() or not preds_path.exists():
         pytest.skip("Saved model or predictions.csv not generated yet.")
+    if not raw_test_path.exists():
+        pytest.skip("Raw test.csv not present locally (gitignored dataset).")
 
     script = r"""
 import joblib
