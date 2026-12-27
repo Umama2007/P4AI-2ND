@@ -131,17 +131,22 @@
   }
 
   /* Navigation */
-  function switchSection(name) {
-    state.activeSection = name;
+  function switchSection(name, updateHash = true) {
+    const validName = SECTION_META[name] ? name : "overview";
+    state.activeSection = validName;
     document.querySelectorAll(".nav-item").forEach((b) => {
-      b.classList.toggle("active", b.dataset.section === name);
+      b.classList.toggle("active", b.dataset.section === validName);
     });
     document.querySelectorAll(".section").forEach((s) => {
-      s.classList.toggle("active", s.id === `section-${name}`);
+      s.classList.toggle("active", s.id === `section-${validName}`);
     });
-    const [title, sub] = SECTION_META[name] || ["Fine Radar", ""];
+    const [title, sub] = SECTION_META[validName] || ["Fine Radar", ""];
     document.getElementById("pageTitle").textContent = title;
     document.getElementById("pageSubtitle").textContent = sub;
+
+    if (updateHash && window.location.hash !== `#${validName}`) {
+      history.replaceState(null, "", `#${validName}`);
+    }
 
     // Resize Plotly charts cleanly when becoming visible.
     setTimeout(() => {
@@ -153,7 +158,10 @@
   /* Overview */
   function renderOverview() {
     const ov = state.overview;
-    if (!ov || !ov.ready) {
+    if (!ov) {
+      return;
+    }
+    if (!ov.ready) {
       document.getElementById("overviewKpis").innerHTML =
         `<div class="card kpi-card"><div class="empty-state">No evaluation outputs found yet. Run <code>python -m fine_radar.train</code> to populate the dashboard.</div></div>`;
       document.getElementById("bestModelBadge").textContent = "Awaiting Training";
@@ -162,6 +170,7 @@
       );
       return;
     }
+    showNotice("");
 
     const metrics = ov.metrics;
     const meta = ov.metadata || {};
@@ -193,7 +202,7 @@
       {
         label: "Holdout Tickets",
         value: fmtNum(metrics.holdout_size),
-        sub: "Newest 20% scored once",
+        sub: "Newest 20% holdout",
         cls: "",
       },
       {
@@ -242,12 +251,20 @@
               fmtNum(q.lower_risk_count),
             ],
             textposition: "outside",
+            cliponaxis: false,
             hovertemplate: "<b>%{x}</b><br>Tickets: %{y:,}<extra></extra>",
           },
         ],
         plotlyLayoutBase({
-          margin: { l: 54, r: 20, t: 24, b: 46 },
-          yaxis: { title: "Number of Tickets", gridcolor: cssVar("--border") },
+          margin: { l: 58, r: 20, t: 30, b: 46 },
+          yaxis: {
+            title: "Number of Tickets",
+            gridcolor: cssVar("--border"),
+            range: [
+              0,
+              Math.max(q.high_risk_count, q.medium_risk_count, q.lower_risk_count) * 1.18,
+            ],
+          },
           showlegend: false,
         }),
         PLOT_CONFIG
@@ -794,7 +811,24 @@
   }
 
   async function init() {
+    const params = new URLSearchParams(window.location.search);
+    const initialTheme = params.get("theme");
+    if (initialTheme === "dark" || initialTheme === "light") {
+      state.theme = initialTheme;
+    }
     applyTheme(state.theme);
+
+    const hashSection = window.location.hash.replace("#", "").trim();
+    if (hashSection && SECTION_META[hashSection]) {
+      switchSection(hashSection, false);
+    }
+
+    window.addEventListener("hashchange", () => {
+      const next = window.location.hash.replace("#", "").trim();
+      if (next && SECTION_META[next] && next !== state.activeSection) {
+        switchSection(next, false);
+      }
+    });
 
     // Wire nav buttons
     document.querySelectorAll(".nav-item").forEach((b) =>
