@@ -363,8 +363,10 @@
         "rocChart",
         traces,
         plotlyLayoutBase({
+          margin: { l: 58, r: 22, t: 20, b: 112 },
           xaxis: { title: "False Positive Rate", range: [0, 1], gridcolor: cssVar("--border") },
           yaxis: { title: "True Positive Rate", range: [0, 1.02], gridcolor: cssVar("--border") },
+          legend: { orientation: "h", y: -0.38, x: 0, font: { color: cssVar("--text"), size: 11 } },
         }),
         PLOT_CONFIG
       );
@@ -393,8 +395,10 @@
         "prChart",
         prTraces,
         plotlyLayoutBase({
+          margin: { l: 58, r: 22, t: 20, b: 112 },
           xaxis: { title: "Recall", range: [0, 1], gridcolor: cssVar("--border") },
           yaxis: { title: "Precision", range: [0, 1.02], gridcolor: cssVar("--border") },
+          legend: { orientation: "h", y: -0.38, x: 0, font: { color: cssVar("--text"), size: 11 } },
         }),
         PLOT_CONFIG
       );
@@ -469,8 +473,10 @@
         "calibrationChart",
         calTraces,
         plotlyLayoutBase({
+          margin: { l: 58, r: 22, t: 20, b: 112 },
           xaxis: { title: "Mean Predicted Probability", range: [0, 1], gridcolor: cssVar("--border") },
           yaxis: { title: "Observed Paid Fraction", range: [0, 1], gridcolor: cssVar("--border") },
+          legend: { orientation: "h", y: -0.38, x: 0, font: { color: cssVar("--text"), size: 11 } },
         }),
         PLOT_CONFIG
       );
