@@ -210,7 +210,17 @@ def chronological_train_test_split(
         .reset_index(drop=True)
     )
 
+    if len(ordered) < 2:
+        raise ValueError(
+            "Need at least 2 rows to perform a chronological train/test split."
+        )
+
     split_idx = int(len(ordered) * (1.0 - test_fraction))
+    if split_idx <= 0 or split_idx >= len(ordered):
+        raise ValueError(
+            f"Cannot split {len(ordered)} rows with test_fraction={test_fraction}: "
+            "both train and holdout sets must be non-empty."
+        )
     train_part = ordered.iloc[:split_idx].copy()
     test_part = ordered.iloc[split_idx:].copy()
 
